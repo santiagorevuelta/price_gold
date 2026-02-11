@@ -55,7 +55,7 @@ const api = {
     other: async (signal?: AbortSignal)=>{
         const res = {mid:0};
      try {
-         const response = await axios.get(`https://data-asg.goldprice.org/dbXRates/COP`, { timeout: 10000, signal });
+         const response = await axios.get(`/api/getGold`, { timeout: 10000, signal });
          const result = response.data;
          res.mid = Number((result.items[0]['xauPrice']* 32.1507466).toFixed(2))
          return res
