@@ -2,6 +2,8 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import api from "@/app/api";
 import {Col, Row} from "react-bootstrap";
+import { doc, onSnapshot, setDoc } from "firebase/firestore";
+import { db } from "@/app/firebase";
 
 import {toast, ToastContainer} from "react-toastify";
 
@@ -21,13 +23,16 @@ function formatToMoney(value: number | string, locale = 'en-US', currency = 'USD
 
 export interface FormType{
     A: string | number;
-    B: number;
+    B: string | number;
     C: string | number;
+    D?: string | number;
+    E?: string | number;
     formatEn?: boolean;
     goldStyle?: object;
     factorStyle?: object;
     entidadStyle?: object;
     factorEditable?: boolean;
+    eEditable?: boolean;
 }
 
 export interface DataType{
@@ -41,42 +46,35 @@ export interface DataType{
     dolar_time?: string;
 }
 
-const bgBlue ={factorStyle:{backgroundColor: "#88a1c8",fontWeight: 'bold'}, goldStyle: {backgroundColor: "#88a1c8",fontWeight: 'bold'}}
+//const bgBlue ={factorStyle:{backgroundColor: "#88a1c8",fontWeight: 'bold'}, goldStyle: {backgroundColor: "#88a1c8",fontWeight: 'bold'}}
 
-const defaultForm = [
-    { A: "ONZA", B: 0, C: 0,goldStyle: {fontWeight: 'bold'},entidadStyle:{fontWeight: 'bold'} },
-    {
-        A: "USD", B: 0, C: 0, entidadStyle: {color: "red",fontWeight: 'bold'},goldStyle: {color: "red",fontWeight: 'bold'}},
-    {A: "Precio real", B: 0, C: 0,entidadStyle:{fontWeight: 'bold'}, goldStyle: {color: "red",fontWeight: 'bold'}},
-    {
-        A: "GOLD",
-        B: 0,
-        C: 0,
-        entidadStyle:{fontWeight: 'bold'},
-        goldStyle: {backgroundColor: "yellow",color:'red',fontWeight: 'bold'},
-        factorStyle: {color: "red"}
-    },
-    { A: "", B: 0, C: ""},
-    { A: "", B: 0, C: ""},
-    { A: "", B: 0, C: "88.0%"},
-    { A: "", B: 0, C: "88.5%"},
-    { A: "", B: 0, C: "89.0%"},
-    { A: "", B: 0, C: "89.5%"},
-    { A: "", B: 0, C: "90.0%"},
-    { A: "", B: 0, C: "90.5%"},
-    { A: "", B: 0, C: "91.0%"},
-    { A: "", B: 0, C: "91.5%"},
-    { A: "", B: 0, C: "92.0%"},
-    { A: "", B: 0, C: "92.5%"},
-    { A: "", B: 0, C: "93.0%",...bgBlue},
-    //{ A: "", B: 0, C: "93.5%", ...bgBlue},//formatEn:true,
-    { A: "", B: 0, C: "",factorEditable:true},//, goldStyle: {backgroundColor: "#88a1c8"}},
+const defaultForm: FormType[] = [
+    { A: "ONZA", B: 0, C: 0, D: '', E: '', goldStyle: { fontWeight: 'bold' }, entidadStyle: { fontWeight: 'bold' } },
+    { A: "USDT", B: 0, C: 0, D: '', E: '', entidadStyle: { color: "red", fontWeight: 'bold' }, goldStyle: { color: "red", fontWeight: 'bold' } },
+    { A: "PRECIO REAL", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: { color: "red", fontWeight: 'bold' } },
+    { A: "GOLD", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: { color: 'red', fontWeight: 'bold' }, factorStyle: { color: "red" } },
+    { A: "", B: 0, C: "", D: '', E: '' },
+    { A: "", B: 0, C: "", D: '', E: '' },
+    { A: "CUENTA", B: 0, C: "1.1%", D: '', E: '', factorEditable: true },
+    { A: "EFE", B: 0, C: "1.7%", D: '', E: '', factorEditable: true },
+    { A: "USDT", B: "Neto Cuenta", C: "Neto Efe", D: "PESOS", E: "Factor", entidadStyle: { fontWeight: 'bold' }, goldStyle: { fontWeight: 'bold' }, factorStyle: { fontWeight: 'bold' } },
+    { A: "", B: 0, C: 0, D: 0, E: "90.5%" },
+    { A: "", B: 0, C: 0, D: 0, E: "91.0%" },
+    { A: "", B: 0, C: 0, D: 0, E: "91.5%" },
+    { A: "", B: 0, C: 0, D: 0, E: "92.0%" },
+    { A: "", B: 0, C: 0, D: 0, E: "92.5%" },
+    { A: "", B: 0, C: 0, D: 0, E: "93.0%" },
+    { A: "", B: 0, C: 0, D: 0, E: "93.5%" },
+    { A: "", B: 0, C: 0, D: 0, E: "94.0%" },
+    { A: "", B: 0, C: 0, D: 0, E: "94.5%" },
+    { A: "", B: 0, C: 0, D: 0, E: "95.0%" },
+    { A: "", B: 0, C: 0, D: 0, E: "0.0%", eEditable: true },
 ]
 
 export default function Formulario() {
     const [isError, setIsError] = useState(false)
     const [errorKitko, setErrorKitko] = useState(false)
-    let defaultwindow = false
+    //let defaultwindow = false
     const dateNow = new Date().toLocaleTimeString()
     let DataDefault = {
         kitco: 0,
@@ -89,7 +87,7 @@ export default function Formulario() {
         dolar_time: dateNow
     }
     if (typeof window !== "undefined") {
-        defaultwindow = window.innerWidth <= 468
+        //defaultwindow = window.innerWidth <= 468
         if(localStorage.getItem('data')){
             DataDefault = JSON.parse(localStorage.getItem('data') || JSON.stringify(DataDefault))
         }
@@ -97,12 +95,39 @@ export default function Formulario() {
             //defaultForm = Object.assign(defaultForm,JSON.parse(localStorage.getItem('dataForm') || JSON.stringify(defaultForm)))
         }
     }
-    const [isMobile, setIsMobile] = useState(defaultwindow);
+    const [isMobile, setIsMobile] = useState(false);
     const [timeScrenshot, setTimeScrenshot] = useState('')
     const [data, setData] = useState<DataType>(DataDefault)
 
     const [fix] = useState(31.10347)
-    const [dataForm,setDataForm] = useState<FormType[]>(defaultForm);
+    const [dataForm, setDataForm] = useState<FormType[]>(defaultForm);
+
+    // Escuchar cambios de Firebase
+    useEffect(() => {
+        const docRef = doc(db, "config", "dataForm");
+        const unsubscribe = onSnapshot(docRef, (docSnap) => {
+            if (docSnap.exists()) {
+                const remoteData = docSnap.data().data as FormType[];
+                // Solo actualizamos si hay cambios reales para evitar bucles
+                if (JSON.stringify(remoteData) !== JSON.stringify(dataForm)) {
+                    setDataForm(remoteData);
+                }
+            }
+        });
+        return () => unsubscribe();
+    }, []);
+
+    // Guardar cambios en Firebase
+    const saveToFirebase = async (newData: FormType[]) => {
+        try {
+            await setDoc(doc(db, "config", "dataForm"), {
+                data: newData,
+                updatedAt: new Date()
+            });
+        } catch (error) {
+            console.error("Error saving to Firebase:", error);
+        }
+    }
     const defaultValue = "4333.00"
     const defaultValueKitco= "3310.08"
 
@@ -112,6 +137,8 @@ export default function Formulario() {
         metaViewport.name = 'viewport';
         metaViewport.content = 'width=device-width, initial-scale=1.0, user-scalable=no';
         document.head.appendChild(metaViewport);
+
+        setIsMobile(window.innerWidth <= 992);
 
         return () => {
             document.head.removeChild(metaViewport);
@@ -169,7 +196,7 @@ export default function Formulario() {
             }
             setErrorKitko(true)
         }else{
-            nowData.kitco = res.mid-2
+            nowData.kitco = res.mid
             nowData.kitco_time = new Date().toLocaleTimeString()
             setErrorKitko(false)
             if (typeof window !== "undefined") {
@@ -224,7 +251,7 @@ export default function Formulario() {
                 // Build nowData based on previous state to avoid stale
                 const nowData = {
                     ...data,
-                    kitco: kitco.mid ? kitco.mid - 2 : data.kitco,
+                    kitco: kitco.mid ? kitco.mid : data.kitco,
                     kitco_time: new Date().toLocaleTimeString(),
                     other: other.mid || data.other,
                     other_time: new Date().toLocaleTimeString(),
@@ -235,7 +262,7 @@ export default function Formulario() {
                 // recompute prom based on dolar result present or previous
                 const dolarToUse = banco.mid || data.dolar
                 const kitcoVal = kitco.mid ? kitco.mid : nowData.kitco + 2
-                const kVal = (errorKitko ? kitcoVal - 2 : kitcoVal)
+                const kVal = (errorKitko ? kitcoVal : kitcoVal)
                 nowData.other_prom = (nowData.other * (dolarToUse) * (fix))
                 nowData.kitco_prom = (kVal * (dolarToUse) * (fix))
 
@@ -285,61 +312,70 @@ export default function Formulario() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const calculos = (nowData:DataType) =>{
-        setData({...nowData})
+    const calculos = (nowData: DataType) => {
+        setData({ ...nowData })
 
         // clone dataForm to avoid in-place mutation
-        const newDataForm = dataForm.map((row) => ({...row}))
+        const newDataForm = dataForm.map((row) => ({ ...row }))
 
-        newDataForm[0].B = nowData.kitco;
+        const fixVal = Number(fix)
+        const kitco = nowData.kitco
+        const dolar = nowData.dolar
 
-        newDataForm[0].C = newDataForm[0].B*(fix);
+        // 0: ONZA
+        newDataForm[0].B = kitco
+        newDataForm[0].C = kitco * fixVal
 
-        newDataForm[1].B = nowData.dolar;
-        newDataForm[1].C = (newDataForm[1].B)+10;
+        // 1: USDT
+        newDataForm[1].B = dolar
+        newDataForm[1].C = 0 // No se usa según Excel
 
-        newDataForm[3].B = Number(nowData.other)//Number(parseFloat(String(data.other_prom)).toFixed(2));
-        newDataForm[3].C = nowData.other_prom
+        // 3: GOLD (B3 en Excel) = B1*B2/A5
+        const goldB3 = (kitco * dolar) / fixVal
+        newDataForm[3].B = goldB3
 
-        newDataForm[4].A = String(fix);//Fix
-        // A6 Si se cambia cambiar mas abajo
-        newDataForm[5].A = String(newDataForm[0].B*nowData.dolar); //calculo 2
+        // 4: Fix en A5
+        newDataForm[4].A = String(fixVal)
 
-        //Esto lo movi
-        //newDataForm[10].A = formatToMoney((newDataForm[3].B*94.0)/100)
+        // 2: PRECIO REAL (B3 en Excel)
+        newDataForm[2].B = goldB3
 
-        //precio real
-        newDataForm[2].B = Number(newDataForm[5].A)/Number(newDataForm[4].A) * 1000// resultado
-        // C0 * C1 / A4
-        //newDataForm[2].C = (Number(newDataForm[0].C)*Number(newDataForm[1].C))/Number(fix) // resultado
-        //newDataForm[2].C = (Number(newDataForm[0].C)*Number(newDataForm[1].C))/Number(fix) // resultado
+        // 6: 1.1% CUENTA
+        const factor6 = Number(String(newDataForm[6].C).replace('%', '')) / 100
+        newDataForm[6].B = goldB3 - (goldB3 * factor6)
+        newDataForm[6].D = goldB3 * factor6
 
+        // 7: 1.7% EFE
+        const factor7 = Number(String(newDataForm[7].C).replace('%', '')) / 100
+        newDataForm[7].B = goldB3 - (goldB3 * factor7)
+        newDataForm[7].D = goldB3 * factor7
 
-        //resta
-        newDataForm[3].C = newDataForm[2].B-newDataForm[3].B;// resultado
-
-        //porcentajes
-        const gold =  newDataForm[2].B
-        const goldDirect =  newDataForm[3].B
-        for (let i = 6; i <= newDataForm.length-1; i++) {
-            newDataForm[i].B = gold*(Number(String(newDataForm[i].C).replace('%','')) / 100)
-            newDataForm[i].A = formatToMoney(goldDirect*(Number(String(newDataForm[i].C).replace('%','')) / 100))
+        // Tabla de porcentajes a partir del índice 9
+        for (let i = 9; i < newDataForm.length; i++) {
+            const factorE = Number(String(newDataForm[i].E).replace('%', '')) / 100
+            // D: Bruto = B3 * E
+            const bruto = goldB3 * factorE
+            newDataForm[i].D = bruto
+            // B: Neto Cuenta = B7 * E
+            newDataForm[i].B = newDataForm[6].B * factorE
+            // C: Neto Efe = B8 * E
+            newDataForm[i].C = newDataForm[7].B * factorE
+            // A: Valor / Dolar = D / B2
+            newDataForm[i].A = formatToMoney(bruto / dolar)
         }
-
-        //Esto lo movi
-        //newDataForm[7].A = formatToMoney(newDataForm[6].B-newDataForm[3].C) //calculo 3
 
         const prev = JSON.stringify(dataForm)
         const next = JSON.stringify(newDataForm)
-        if (prev !== next){
+        if (prev !== next) {
             saveIfChanged('dataForm', newDataForm)
             setDataForm(newDataForm)
+            saveToFirebase(newDataForm)
         }
     }
 
     useEffect(() => {
         const handleResize = () => {
-            setIsMobile(window.innerWidth <= 468);
+            setIsMobile(window.innerWidth <= 992);
         };
         window.addEventListener("resize", handleResize);
         return () => window.removeEventListener("resize", handleResize);
@@ -400,8 +436,8 @@ export default function Formulario() {
             <ToastContainer />
             <main className={'card'}>
                 <Row>
-                    <Col>
-                        <div className={'table-container'} key={data.other}>
+                    <Col xs={12} md={5}>
+                        <div className={'table-container table-responsive'} key={data.other}>
                             <table>
                                 <thead>
                                 <tr>
@@ -502,14 +538,14 @@ export default function Formulario() {
                                 rel="preconnect"
                                 src="https://pbit.bancodebogota.com/Indicadores/Tirilla.aspx" height={50}></iframe>
                     </Col>
-                    <Col>
+                    <Col xs={12} md={7}>
                         <div ref={captureRef} style={{display: 'flex',flexDirection: 'column'}}>
                             {timeScrenshot !== "" && (
                                 <span style={{width:'100%',textAlign:'center'}}>
                                     {timeScrenshot}
                                 </span>)
                             }
-                            <div className={'table-container'} >
+                            <div className={'table-container table-responsive'} >
                                 <table>
                                     <thead>
                                     <tr>
@@ -517,6 +553,8 @@ export default function Formulario() {
                                         <th>A</th>
                                         <th>B</th>
                                         <th>C</th>
+                                        <th>D</th>
+                                        <th>E</th>
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -524,21 +562,38 @@ export default function Formulario() {
                                         <tr key={index}>
                                             <td>{index}</td>
                                             <td style={row.entidadStyle}>{row.formatEn ? formatToMoney(row.A) : row.A}</td>
-                                            <td style={row.goldStyle}>{formatToMoney(row.B)}</td>
+                                            <td style={row.goldStyle}>{typeof row.B === 'number' ? formatToMoney(row.B) : row.B}</td>
                                             <td style={row.factorStyle}>
                                                 {row.factorEditable ? (
-                                                    <input type="number"
+                                                    <input type="text"
                                                            value={row.C}
                                                            className={'form-control'}
                                                            autoComplete={'off'}
                                                            placeholder={"0.0%"}
                                                            onChange={(e) => {
-                                                               dataForm[index].C = e.target.value
-                                                               setDataForm([...dataForm])
+                                                               const newData = [...dataForm]
+                                                               newData[index].C = e.target.value
+                                                               setDataForm(newData)
                                                                calculos(data)
                                                            }}
                                                     />
-                                                ) : formatToMoney(row.C)}</td>
+                                                ) : (typeof row.C === 'number' ? formatToMoney(row.C) : row.C)}</td>
+                                            <td style={row.goldStyle}>{typeof row.D === 'number' ? formatToMoney(row.D) : row.D}</td>
+                                            <td style={row.goldStyle}>
+                                                {row.eEditable ? (
+                                                    <input type="text"
+                                                           value={row.E}
+                                                           className={'form-control'}
+                                                           autoComplete={'off'}
+                                                           placeholder={"0.0%"}
+                                                           onChange={(e) => {
+                                                               const newData = [...dataForm]
+                                                               newData[index].E = e.target.value
+                                                               setDataForm(newData)
+                                                               calculos(data)
+                                                           }}
+                                                    />
+                                                ) : row.E}</td>
                                         </tr>
                                     ))}
                                     </tbody>
@@ -559,7 +614,7 @@ export default function Formulario() {
                         </div>
                     </Col>
                 </Row>
-                <span>v2.1</span>
+                <span>v1.1</span>
             </main>
         </>
     );
