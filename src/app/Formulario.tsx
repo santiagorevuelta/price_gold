@@ -2,7 +2,7 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import api from "@/app/api";
 import {Col, OverlayTrigger, Row, Tooltip} from "react-bootstrap";
-import { doc, onSnapshot, setDoc } from "firebase/firestore";
+import { doc, onSnapshot, setDoc, addDoc, collection, query, orderBy, limit, getDocs } from "firebase/firestore";
 import { db, auth } from "@/app/firebase";
 import { signInAnonymously } from "firebase/auth";
 
@@ -111,6 +111,8 @@ export default function Formulario() {
     const [fix] = useState(31.10347)
     const [dataForm, setDataForm] = useState<FormType[]>(defaultForm);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [logs, setLogs] = useState<any[]>([]);
+    const [showLogs, setShowLogs] = useState(false);
 
     // Autenticación anónima "por debajo"
     useEffect(() => {
@@ -140,17 +142,53 @@ export default function Formulario() {
                 }
             }
         });
+
+        // Cargar logs iniciales
+        fetchLogs();
+
         return () => unsubscribe();
     }, [isAuthenticated, dataForm]);
 
-    // Guardar cambios en Firebase
+    const fetchLogs = async () => {
+        if (!isAuthenticated) return;
+        try {
+            const q = query(collection(db, "logs"), orderBy("timestamp", "desc"), limit(10));
+            const querySnapshot = await getDocs(q);
+            const logsData = querySnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+            setLogs(logsData);
+        } catch (error) {
+            console.error("Error al cargar logs:", error);
+        }
+    }
+
+    // Guardar cambios en Firebase y registrar logs
     const saveToFirebase = async (newData: FormType[]) => {
         if (!isAuthenticated) return;
         try {
+            const timestamp = new Date();
+            // Actualizar documento principal
             await setDoc(doc(db, "config", "dataForm"), {
                 data: newData,
-                updatedAt: new Date()
+                updatedAt: timestamp
             });
+
+            // Guardar LOG del ajuste
+            await addDoc(collection(db, "logs"), {
+                userId: auth.currentUser?.uid || "anonymous",
+                userAgent: navigator.userAgent,
+                platform: navigator.platform,
+                timestamp: timestamp,
+                // Opcional: registrar que cambió exactamente (simplificado aquí como 'ajuste')
+                action: "ajuste_tabla",
+                dataSnapshot: newData
+            });
+
+            // Actualizar lista local de logs
+            fetchLogs();
+
         } catch (error) {
             if (error.code === 'permission-denied') {
                 toast.error("Error de permisos en Firebase. Revisa las reglas de seguridad.");
@@ -657,8 +695,43 @@ export default function Formulario() {
                         </div>
                     </Col>
                 </Row>
-                <div style={{ textAlign: 'center', marginTop: '10px' }}>
-                    <span style={{ color: '#b8860b', fontWeight: 'bold' }}>GMT v1.1</span>
+                <div style={{ textAlign: 'center', marginTop: '10px', paddingBottom: '20px' }}>
+                    <span style={{ color: '#b8860b', fontWeight: 'bold', cursor: 'pointer' }} onClick={() => setShowLogs(!showLogs)}>
+                        GMT v1.1 {showLogs ? "▲" : "▼"}
+                    </span>
+
+                    {showLogs && (
+                        <div style={{ marginTop: '20px', textAlign: 'left', fontSize: '12px', background: '#f9f9f9', padding: '15px', borderRadius: '8px', border: '1px solid #ddd' }}>
+                            <h6 style={{ color: '#b8860b' }}>Historial de Ajustes (Últimos 10)</h6>
+                            <div className="table-responsive">
+                                <table className="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Fecha</th>
+                                            <th>ID Usuario</th>
+                                            <th>Dispositivo</th>
+                                            <th>Acción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {logs.map((log) => (
+                                            <tr key={log.id}>
+                                                <td>{log.timestamp?.toDate ? log.timestamp.toDate().toLocaleString() : 'N/A'}</td>
+                                                <td><small>{log.userId?.substring(0, 8)}...</small></td>
+                                                <td><small>{log.platform} / {log.userAgent?.split(') ')[0]?.split(' (')[1] || 'N/A'}</small></td>
+                                                <td>{log.action}</td>
+                                            </tr>
+                                        ))}
+                                        {logs.length === 0 && (
+                                            <tr>
+                                                <td colSpan={4} className="text-center">No hay logs registrados aún.</td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </main>
         </>
