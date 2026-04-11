@@ -534,30 +534,22 @@ export default function Formulario() {
                                         <td>Ingrese Kitco</td>
                                         <td>
                                             <input
-                                                type={"text"}
-                                                inputMode="decimal"
+                                                type={"number"}
                                                 className={'form-control'}
                                                 name={'kitco'}
                                                 placeholder={"kitco"}
                                                 autoComplete={'off'}
                                                 value={data.kitco}
                                                 onChange={(e) => {
-                                                    const inputValue = e.target.value
-                                                    // Permitir solo números y un punto decimal
-                                                    if (inputValue !== "" && !/^\d*\.?\d*$/.test(inputValue)) return
-
                                                     const nowData = {...data}
 
                                                     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                                                     // @ts-expect-error
-                                                    nowData.kitco = inputValue;
+                                                    nowData.kitco = Number(e.target.value) || null;
                                                     setData({...nowData})
-
-                                                    if (inputValue.trim() !== "" && !inputValue.endsWith(".")) {
-                                                        calculos(nowData, dataForm)
-                                                        if (typeof window !== "undefined") {
-                                                            localStorage.setItem('kitco', String(inputValue))
-                                                        }
+                                                    calculos(nowData, dataForm)
+                                                    if (typeof window !== "undefined") {
+                                                        localStorage.setItem('kitco', String(e.target.value || null))
                                                     }
                                                 }}
                                             />
@@ -590,29 +582,19 @@ export default function Formulario() {
                                         <td>Ingrese dolar ⬇</td>
                                         <td>
                                             <input
-                                                type={"text"}
-                                                inputMode="decimal"
+                                                type={"number"}
                                                 className={'form-control'}
                                                 name={'bancodebogota'}
                                                 placeholder={"4333"}
                                                 autoComplete={'off'}
                                                 value={data.dolar}
                                                 onChange={(e) => {
-                                                    const inputValue = e.target.value
-                                                    // Permitir solo números y un punto decimal
-                                                    if (inputValue !== "" && !/^\d*\.?\d*$/.test(inputValue)) return
-
                                                     const nowData = {...data}
-                                                    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                                                    // @ts-expect-error
-                                                    nowData.dolar = inputValue
+                                                    nowData.dolar = Number(e.target.value || 0)
                                                     setData({...nowData})
-
-                                                    if (inputValue.trim() !== "" && !inputValue.endsWith(".")) {
-                                                        calculos(nowData, dataForm)
-                                                        if (typeof window !== "undefined") {
-                                                            localStorage.setItem('dolar', String(inputValue || defaultValue))
-                                                        }
+                                                    calculos(nowData, dataForm)
+                                                    if (typeof window !== "undefined") {
+                                                        localStorage.setItem('dolar', String(e.target.value || defaultValue))
                                                     }
                                                 }}
                                             />
@@ -665,12 +647,8 @@ export default function Formulario() {
                                                        className={'form-control'}
                                                        autoComplete={'off'}
                                                        placeholder={"0.0%"}
-                                                       inputMode="decimal"
                                                        onChange={(e) => {
                                                            const inputValue = e.target.value
-                                                           // Permitir solo números y un punto decimal
-                                                           if (inputValue !== "" && !/^\d*\.?\d*%?$/.test(inputValue)) return
-
                                                            const newData = [...dataForm]
                                                            if (col === 'C') newData[index].C = inputValue
                                                            if (col === 'E') newData[index].E = inputValue
@@ -678,8 +656,8 @@ export default function Formulario() {
                                                            // Actualizamos el estado visual inmediatamente
                                                            setDataForm(newData)
 
-                                                           // Si el valor no termina en punto y no está vacío, disparamos los cálculos
-                                                           if (inputValue.trim() !== "" && !inputValue.endsWith(".")) {
+                                                           // Si el valor no está vacío, disparamos los cálculos
+                                                           if (inputValue.trim() !== "") {
                                                                calculos(data, newData)
                                                            }
                                                        }}
