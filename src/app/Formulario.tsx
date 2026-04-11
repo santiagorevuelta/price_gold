@@ -77,7 +77,7 @@ const defaultForm: FormType[] = [
     { A: "", B: 0, C: 0, D: 0, E: "94.0%", formula: { D: "B3 * E16", B: "B6 * E16", C: "B7 * E16", A: "D16 / B1" } },
     { A: "", B: 0, C: 0, D: 0, E: "94.5%", formula: { D: "B3 * E17", B: "B6 * E17", C: "B7 * E17", A: "D17 / B1" } },
     { A: "", B: 0, C: 0, D: 0, E: "95.0%", formula: { D: "B3 * E18", B: "B6 * E18", C: "B7 * E18", A: "D18 / B1" } },
-    { A: "INDIVIDUAL", B: 0, C: 0, D: 0, E: "0.0%", eEditable: true, formula: { D: "B3 * E19", B: "B6 * E19", C: "B7 * E19", A: "D19 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "0.0", eEditable: true, formula: { D: "B3 * E19", B: "B6 * E19", C: "B7 * E19", A: "D19 / B1" } },
 ]
 
 export default function Formulario() {
@@ -383,12 +383,11 @@ export default function Formulario() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const calculos = (nowData: DataType, passedDataForm?: FormType[]) => {
+    const calculos = (nowData: DataType) => {
         setData({ ...nowData })
 
         // clone dataForm to avoid in-place mutation
-        const baseDataForm = passedDataForm || dataForm
-        const newDataForm = baseDataForm.map((row) => ({ ...row }))
+        const newDataForm = dataForm.map((row) => ({ ...row }))
 
         const fixVal = Number(fix)
         const kitco = nowData.kitco
@@ -419,21 +418,18 @@ export default function Formulario() {
         newDataForm[4].A = String(fixVal)
 
         // 6: 1.1% CUENTA
-        const rawC6 = String(newDataForm[6].C || "0").replace('%', '')
-        const factor6 = (Number(rawC6) || 0) / 100
+        const factor6 = Number(String(newDataForm[6].C).replace('%', '')) / 100
         newDataForm[6].D = goldB2 * factor6
         newDataForm[6].B = goldB2 - newDataForm[6].D
 
         // 7: 1.7% EFE
-        const rawC7 = String(newDataForm[7].C || "0").replace('%', '')
-        const factor7 = (Number(rawC7) || 0) / 100
+        const factor7 = Number(String(newDataForm[7].C).replace('%', '')) / 100
         newDataForm[7].D = goldB2 * factor7
         newDataForm[7].B = goldB2 - newDataForm[7].D
 
         // Tabla de porcentajes a partir del índice 9
         for (let i = 9; i < newDataForm.length; i++) {
-            const rawEi = String(newDataForm[i].E || "0").replace('%', '')
-            const factorE = (Number(rawEi) || 0) / 100
+            const factorE = Number(String(newDataForm[i].E).replace('%', '')) / 100
             // D: Bruto = B3 * E
             const bruto = goldB2 * factorE
             newDataForm[i].D = bruto
@@ -547,7 +543,7 @@ export default function Formulario() {
                                                     // @ts-expect-error
                                                     nowData.kitco = Number(e.target.value) || null;
                                                     setData({...nowData})
-                                                    calculos(nowData, dataForm)
+                                                    calculos(nowData)
                                                     if (typeof window !== "undefined") {
                                                         localStorage.setItem('kitco', String(e.target.value || null))
                                                     }
@@ -592,7 +588,7 @@ export default function Formulario() {
                                                     const nowData = {...data}
                                                     nowData.dolar = Number(e.target.value || 0)
                                                     setData({...nowData})
-                                                    calculos(nowData, dataForm)
+                                                    calculos(nowData)
                                                     if (typeof window !== "undefined") {
                                                         localStorage.setItem('dolar', String(e.target.value || defaultValue))
                                                     }
@@ -643,23 +639,15 @@ export default function Formulario() {
                                         const renderCell = (value: string | number | undefined, formula?: string | undefined, style?: object, isEditable?: boolean, col?: "C" | "E") => {
                                             const content = isEditable ? (
                                                 <input type="text"
-                                                       value={value}
                                                        className={'form-control'}
                                                        autoComplete={'off'}
                                                        placeholder={"0.0%"}
-                                                       onChange={(e) => {
-                                                           const inputValue = e.target.value
+                                                       onChange={(e) =>{
                                                            const newData = [...dataForm]
-                                                           if (col === 'C') newData[index].C = inputValue
-                                                           if (col === 'E') newData[index].E = inputValue
-
-                                                           // Actualizamos el estado visual inmediatamente
+                                                           if (col === 'C') newData[index].C = e.target.value
+                                                           if (col === 'E') newData[index].E = e.target.value
                                                            setDataForm(newData)
-
-                                                           // Si el valor no está vacío, disparamos los cálculos
-                                                           if (inputValue.trim() !== "") {
-                                                               calculos(data, newData)
-                                                           }
+                                                           calculos(data)
                                                        }}
                                                 />
                                             ) : (typeof value === 'number' ? formatToMoney(value) : value);
