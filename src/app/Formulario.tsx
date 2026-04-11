@@ -32,6 +32,7 @@ export interface FormType{
     factorStyle?: object;
     entidadStyle?: object;
     factorEditable?: boolean;
+    style?: object;
     eEditable?: boolean;
 }
 
@@ -46,18 +47,18 @@ export interface DataType{
     dolar_time?: string;
 }
 
-//const bgBlue ={factorStyle:{backgroundColor: "#88a1c8",fontWeight: 'bold'}, goldStyle: {backgroundColor: "#88a1c8",fontWeight: 'bold'}}
+const bgBlue ={ style: {backgroundColor: "#ea6902",fontWeight: 'bold'}}
 
 const defaultForm: FormType[] = [
     { A: "ONZA", B: 0, C: 0, D: '', E: '', goldStyle: { fontWeight: 'bold' }, entidadStyle: { fontWeight: 'bold' } },
-    { A: "USDT", B: 0, C: 0, D: '', E: '', entidadStyle: { color: "red", fontWeight: 'bold' }, goldStyle: { color: "red", fontWeight: 'bold' } },
-    { A: "PRECIO REAL", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: { color: "red", fontWeight: 'bold' } },
-    { A: "GOLD", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: { color: 'red', fontWeight: 'bold' }, factorStyle: { color: "red" } },
+    { A: "USDT", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: {  fontWeight: 'bold' } },
+    { A: "PRECIO REAL", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: {fontWeight: 'bold' } },
+    { A: "GOLD", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: { fontWeight: 'bold' }, factorStyle: { } },
     { A: "", B: 0, C: "", D: '', E: '' },
     { A: "", B: 0, C: "", D: '', E: '' },
-    { A: "CUENTA", B: 0, C: "1.1%", D: '', E: '', factorEditable: true },
+    { A: "CUENTA", B: 0, C: "1.1%", D: '', E: '', factorEditable: true},
     { A: "EFE", B: 0, C: "1.7%", D: '', E: '', factorEditable: true },
-    { A: "USDT", B: "Neto Cuenta", C: "Neto Efe", D: "PESOS", E: "Factor", entidadStyle: { fontWeight: 'bold' }, goldStyle: { fontWeight: 'bold' }, factorStyle: { fontWeight: 'bold' } },
+    { A: "USDT", B: "Neto Cuenta", C: "Neto Efe", D: "PESOS", E: "Factor", ...bgBlue  },
     { A: "", B: 0, C: 0, D: 0, E: "90.5%" },
     { A: "", B: 0, C: 0, D: 0, E: "91.0%" },
     { A: "", B: 0, C: 0, D: 0, E: "91.5%" },
@@ -324,37 +325,42 @@ export default function Formulario() {
 
         // 0: ONZA
         newDataForm[0].B = kitco
-        newDataForm[0].C = kitco * fixVal
+        newDataForm[0].C = kitco / fixVal
 
         // 1: USDT
         newDataForm[1].B = dolar
-        newDataForm[1].C = 0 // No se usa según Excel
+        newDataForm[1].C = "" // No se usa según Excel
+
+        // 2: PRECIO REAL (B3 en Excel)
+        const goldB2 = kitco * dolar / fixVal;
+        newDataForm[2].B = goldB2
+        newDataForm[2].C = ""
 
         // 3: GOLD (B3 en Excel) = B1*B2/A5
-        const goldB3 = (kitco * dolar) / fixVal
+        const goldB3 = kitco * dolar
         newDataForm[3].B = goldB3
+        newDataForm[3].C = goldB2-goldB3
+
+
 
         // 4: Fix en A5
         newDataForm[4].A = String(fixVal)
 
-        // 2: PRECIO REAL (B3 en Excel)
-        newDataForm[2].B = goldB3
-
         // 6: 1.1% CUENTA
         const factor6 = Number(String(newDataForm[6].C).replace('%', '')) / 100
-        newDataForm[6].B = goldB3 - (goldB3 * factor6)
-        newDataForm[6].D = goldB3 * factor6
+        newDataForm[6].B = goldB2 - (goldB2 * factor6)
+        newDataForm[6].D = goldB2 * factor6
 
         // 7: 1.7% EFE
         const factor7 = Number(String(newDataForm[7].C).replace('%', '')) / 100
-        newDataForm[7].B = goldB3 - (goldB3 * factor7)
-        newDataForm[7].D = goldB3 * factor7
+        newDataForm[7].B = goldB2 - (goldB2 * factor7)
+        newDataForm[7].D = goldB2 * factor7
 
         // Tabla de porcentajes a partir del índice 9
         for (let i = 9; i < newDataForm.length; i++) {
             const factorE = Number(String(newDataForm[i].E).replace('%', '')) / 100
             // D: Bruto = B3 * E
-            const bruto = goldB3 * factorE
+            const bruto = goldB2 * factorE
             newDataForm[i].D = bruto
             // B: Neto Cuenta = B7 * E
             newDataForm[i].B = newDataForm[6].B * factorE
@@ -436,7 +442,7 @@ export default function Formulario() {
             <ToastContainer />
             <main className={'card'}>
                 <Row>
-                    <Col xs={12} md={5}>
+                    <Col>
                         <div className={'table-container table-responsive'} key={data.other}>
                             <table>
                                 <thead>
@@ -538,7 +544,7 @@ export default function Formulario() {
                                 rel="preconnect"
                                 src="https://pbit.bancodebogota.com/Indicadores/Tirilla.aspx" height={50}></iframe>
                     </Col>
-                    <Col xs={12} md={7}>
+                    <Col>
                         <div ref={captureRef} style={{display: 'flex',flexDirection: 'column'}}>
                             {timeScrenshot !== "" && (
                                 <span style={{width:'100%',textAlign:'center'}}>
@@ -559,7 +565,7 @@ export default function Formulario() {
                                     </thead>
                                     <tbody>
                                     {dataForm.map((row, index) => (
-                                        <tr key={index}>
+                                        <tr key={index} style={row.style}>
                                             <td>{index}</td>
                                             <td style={row.entidadStyle}>{row.formatEn ? formatToMoney(row.A) : row.A}</td>
                                             <td style={row.goldStyle}>{typeof row.B === 'number' ? formatToMoney(row.B) : row.B}</td>
