@@ -64,8 +64,8 @@ const defaultForm: FormType[] = [
     { A: "GOLD", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: { fontWeight: 'bold' }, factorStyle: { }, formula: { C: "(B2 - B3)" } },
     { A: "", B: "", C: "", D: '', E: '' },
     { A: "", B: "", C: "", D: '', E: '' },
-    { A: "Cuenta", B: 0, C: "1.1%", D: '', E: '', factorEditable: true, formula: { B: "B3 - D6", D: "B3 * C6" } },
-    { A: "Efe", B: 0, C: "1.7%", D: '', E: '', factorEditable: true, formula: { B: "B3 - D7", D: "B3 * C7" } },
+    { A: "Cuenta", B: 0, C: "1.1", D: '', E: '', factorEditable: true, formula: { B: "B3 - D6", D: "B3 * C6" } },
+    { A: "Efe", B: 0, C: "1.7", D: '', E: '', factorEditable: true, formula: { B: "B3 - D7", D: "B3 * C7" } },
     { A: "USDT", B: "Neto Cuenta", C: "Neto Efe", D: "PESOS", E: "Factor", ...bgBlue  },
     { A: "", B: 0, C: 0, D: 0, E: "90.5%", formula: { D: "B3 * E9", B: "B6 * E9", C: "B7 * E9", A: "D9 / B1" } },
     { A: "", B: 0, C: 0, D: 0, E: "91.0%", formula: { D: "B3 * E10", B: "B6 * E10", C: "B7 * E10", A: "D10 / B1" } },
@@ -383,11 +383,12 @@ export default function Formulario() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const calculos = (nowData: DataType) => {
+    const calculos = (nowData: DataType, passedDataForm?: FormType[]) => {
         setData({ ...nowData })
 
         // clone dataForm to avoid in-place mutation
-        const newDataForm = dataForm.map((row) => ({ ...row }))
+        const baseDataForm = passedDataForm || dataForm
+        const newDataForm = baseDataForm.map((row) => ({ ...row }))
 
         const fixVal = Number(fix)
         const kitco = nowData.kitco
@@ -418,18 +419,21 @@ export default function Formulario() {
         newDataForm[4].A = String(fixVal)
 
         // 6: 1.1% CUENTA
-        const factor6 = Number(String(newDataForm[6].C).replace('%', '')) / 100
+        const rawC6 = String(newDataForm[6].C || "0").replace('%', '')
+        const factor6 = (Number(rawC6) || 0) / 100
         newDataForm[6].D = goldB2 * factor6
         newDataForm[6].B = goldB2 - newDataForm[6].D
 
         // 7: 1.7% EFE
-        const factor7 = Number(String(newDataForm[7].C).replace('%', '')) / 100
+        const rawC7 = String(newDataForm[7].C || "0").replace('%', '')
+        const factor7 = (Number(rawC7) || 0) / 100
         newDataForm[7].D = goldB2 * factor7
         newDataForm[7].B = goldB2 - newDataForm[7].D
 
         // Tabla de porcentajes a partir del índice 9
         for (let i = 9; i < newDataForm.length; i++) {
-            const factorE = Number(String(newDataForm[i].E).replace('%', '')) / 100
+            const rawEi = String(newDataForm[i].E || "0").replace('%', '')
+            const factorE = (Number(rawEi) || 0) / 100
             // D: Bruto = B3 * E
             const bruto = goldB2 * factorE
             newDataForm[i].D = bruto
@@ -530,22 +534,30 @@ export default function Formulario() {
                                         <td>Ingrese Kitco</td>
                                         <td>
                                             <input
-                                                type={"number"}
+                                                type={"text"}
+                                                inputMode="decimal"
                                                 className={'form-control'}
                                                 name={'kitco'}
                                                 placeholder={"kitco"}
                                                 autoComplete={'off'}
                                                 value={data.kitco}
                                                 onChange={(e) => {
+                                                    const inputValue = e.target.value
+                                                    // Permitir solo números y un punto decimal
+                                                    if (inputValue !== "" && !/^\d*\.?\d*$/.test(inputValue)) return
+
                                                     const nowData = {...data}
 
                                                     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                                                     // @ts-expect-error
-                                                    nowData.kitco = Number(e.target.value) || null;
+                                                    nowData.kitco = inputValue;
                                                     setData({...nowData})
-                                                    calculos(nowData)
-                                                    if (typeof window !== "undefined") {
-                                                        localStorage.setItem('kitco', String(e.target.value || null))
+
+                                                    if (inputValue.trim() !== "" && !inputValue.endsWith(".")) {
+                                                        calculos(nowData, dataForm)
+                                                        if (typeof window !== "undefined") {
+                                                            localStorage.setItem('kitco', String(inputValue))
+                                                        }
                                                     }
                                                 }}
                                             />
@@ -578,19 +590,29 @@ export default function Formulario() {
                                         <td>Ingrese dolar ⬇</td>
                                         <td>
                                             <input
-                                                type={"number"}
+                                                type={"text"}
+                                                inputMode="decimal"
                                                 className={'form-control'}
                                                 name={'bancodebogota'}
                                                 placeholder={"4333"}
                                                 autoComplete={'off'}
                                                 value={data.dolar}
                                                 onChange={(e) => {
+                                                    const inputValue = e.target.value
+                                                    // Permitir solo números y un punto decimal
+                                                    if (inputValue !== "" && !/^\d*\.?\d*$/.test(inputValue)) return
+
                                                     const nowData = {...data}
-                                                    nowData.dolar = Number(e.target.value || 0)
+                                                    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                                                    // @ts-expect-error
+                                                    nowData.dolar = inputValue
                                                     setData({...nowData})
-                                                    calculos(nowData)
-                                                    if (typeof window !== "undefined") {
-                                                        localStorage.setItem('dolar', String(e.target.value || defaultValue))
+
+                                                    if (inputValue.trim() !== "" && !inputValue.endsWith(".")) {
+                                                        calculos(nowData, dataForm)
+                                                        if (typeof window !== "undefined") {
+                                                            localStorage.setItem('dolar', String(inputValue || defaultValue))
+                                                        }
                                                     }
                                                 }}
                                             />
@@ -643,12 +665,23 @@ export default function Formulario() {
                                                        className={'form-control'}
                                                        autoComplete={'off'}
                                                        placeholder={"0.0%"}
+                                                       inputMode="decimal"
                                                        onChange={(e) => {
+                                                           const inputValue = e.target.value
+                                                           // Permitir solo números y un punto decimal
+                                                           if (inputValue !== "" && !/^\d*\.?\d*%?$/.test(inputValue)) return
+
                                                            const newData = [...dataForm]
-                                                           if (col === 'C') newData[index].C = e.target.value
-                                                           if (col === 'E') newData[index].E = e.target.value
+                                                           if (col === 'C') newData[index].C = inputValue
+                                                           if (col === 'E') newData[index].E = inputValue
+
+                                                           // Actualizamos el estado visual inmediatamente
                                                            setDataForm(newData)
-                                                           calculos(data)
+
+                                                           // Si el valor no termina en punto y no está vacío, disparamos los cálculos
+                                                           if (inputValue.trim() !== "" && !inputValue.endsWith(".")) {
+                                                               calculos(data, newData)
+                                                           }
                                                        }}
                                                 />
                                             ) : (typeof value === 'number' ? formatToMoney(value) : value);
