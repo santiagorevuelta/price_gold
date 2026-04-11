@@ -111,7 +111,7 @@ export default function Formulario() {
     const [fix] = useState(31.10347)
     const [dataForm, setDataForm] = useState<FormType[]>(defaultForm);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const [logs, setLogs] = useState<any[]>([]);
+    const [logs, setLogs] = useState<[]>([]);
     const [showLogs, setShowLogs] = useState(false);
 
     // Autenticación anónima "por debajo"
