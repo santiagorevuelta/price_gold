@@ -178,10 +178,11 @@ export default function Formulario() {
     }, []);
 
     useEffect(() => {
-        const originalTitle = document.title;
+        const originalTitle = "GMT - Precios de Oro en Vivo";
+        document.title = originalTitle;
 
         const handleBlur = () => {
-            document.title = "¡Vuelve pronto! - Precios de Oro";
+            document.title = "¡Vuelve pronto! - GMT Oro";
         };
 
         const handleFocus = () => {
@@ -259,6 +260,7 @@ export default function Formulario() {
         nowData.kitco_prom = (((errorKitko?(nowData.kitco):nowData.kitco) *(res.mid)*(fix)))
         saveIfChanged('data', nowData)
         calculos(nowData)
+     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
 
@@ -655,7 +657,9 @@ export default function Formulario() {
                         </div>
                     </Col>
                 </Row>
-                <span>v1.1</span>
+                <div style={{ textAlign: 'center', marginTop: '10px' }}>
+                    <span style={{ color: '#b8860b', fontWeight: 'bold' }}>GMT v1.1</span>
+                </div>
             </main>
         </>
     );
