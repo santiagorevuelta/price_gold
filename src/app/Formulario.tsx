@@ -3,7 +3,8 @@ import React, {useCallback, useEffect, useRef, useState} from "react";
 import api from "@/app/api";
 import {Col, OverlayTrigger, Row, Tooltip} from "react-bootstrap";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
-import { db } from "@/app/firebase";
+import { db, auth } from "@/app/firebase";
+import { signInAnonymously } from "firebase/auth";
 
 import {toast, ToastContainer} from "react-toastify";
 
@@ -109,9 +110,26 @@ export default function Formulario() {
 
     const [fix] = useState(31.10347)
     const [dataForm, setDataForm] = useState<FormType[]>(defaultForm);
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+    // Autenticación anónima "por debajo"
+    useEffect(() => {
+        signInAnonymously(auth)
+            .then(() => {
+                setIsAuthenticated(true);
+            })
+            .catch((error) => {
+                if (error.code === 'auth/configuration-not-found') {
+                    toast.error("Debes habilitar 'Anonymous Auth' en la consola de Firebase.");
+                } else {
+                    toast.error("Error al autenticar: " + error.message);
+                }
+            });
+    }, []);
 
     // Escuchar cambios de Firebase
     useEffect(() => {
+        if (!isAuthenticated) return;
         const docRef = doc(db, "config", "dataForm");
         const unsubscribe = onSnapshot(docRef, (docSnap) => {
             if (docSnap.exists()) {
@@ -123,17 +141,22 @@ export default function Formulario() {
             }
         });
         return () => unsubscribe();
-    }, []);
+    }, [isAuthenticated, dataForm]);
 
     // Guardar cambios en Firebase
     const saveToFirebase = async (newData: FormType[]) => {
+        if (!isAuthenticated) return;
         try {
             await setDoc(doc(db, "config", "dataForm"), {
                 data: newData,
                 updatedAt: new Date()
             });
-        } catch (error) {
-            console.error("Error saving to Firebase:", error);
+        } catch (error: any) {
+            if (error.code === 'permission-denied') {
+                toast.error("Error de permisos en Firebase. Revisa las reglas de seguridad.");
+            } else {
+                toast.error("Error al sincronizar con Firebase: " + error.message);
+            }
         }
     }
     const defaultValue = "4333.00"
