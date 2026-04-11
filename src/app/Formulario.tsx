@@ -25,7 +25,7 @@ export interface FormType{
     A: string | number;
     B: string | number;
     C: string | number;
-    D?: string | number;
+    D?: string | number | undefined;
     E?: string | number;
     formatEn?: boolean;
     goldStyle?: object;
@@ -573,7 +573,7 @@ export default function Formulario() {
                                     </thead>
                                     <tbody>
                                     {dataForm.map((row, index) => {
-                                        const renderCell = (value: string | number, formula?: string, style?: object, isEditable?: boolean, col?: 'C' | 'E') => {
+                                        const renderCell = (value: string | number | undefined, formula?: string | undefined, style?: object, isEditable?: boolean, col?: "C" | "E") => {
                                             const content = isEditable ? (
                                                 <input type="text"
                                                        value={value}
