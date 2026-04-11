@@ -1,7 +1,7 @@
 'use client'
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import api from "@/app/api";
-import {Col, Row} from "react-bootstrap";
+import {Col, OverlayTrigger, Row, Tooltip} from "react-bootstrap";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "@/app/firebase";
 
@@ -34,6 +34,13 @@ export interface FormType{
     factorEditable?: boolean;
     style?: object;
     eEditable?: boolean;
+    formula?: {
+        B?: string;
+        C?: string;
+        D?: string;
+        E?: string;
+        A?: string;
+    };
 }
 
 export interface DataType{
@@ -47,29 +54,29 @@ export interface DataType{
     dolar_time?: string;
 }
 
-const bgBlue ={ style: {backgroundColor: "#ea6902",fontWeight: 'bold'}}
+const bgBlue ={ style: {fontWeight: 'bold'}}
 
 const defaultForm: FormType[] = [
-    { A: "ONZA", B: 0, C: 0, D: '', E: '', goldStyle: { fontWeight: 'bold' }, entidadStyle: { fontWeight: 'bold' } },
+    { A: "ONZA", B: 0, C: 0, D: '', E: '', goldStyle: { fontWeight: 'bold' }, entidadStyle: { fontWeight: 'bold' }, formula: { C: "B0 / 31.10347" } },
     { A: "USDT", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: {  fontWeight: 'bold' } },
-    { A: "PRECIO REAL", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: {fontWeight: 'bold' } },
-    { A: "GOLD", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: { fontWeight: 'bold' }, factorStyle: { } },
-    { A: "", B: 0, C: "", D: '', E: '' },
-    { A: "", B: 0, C: "", D: '', E: '' },
-    { A: "CUENTA", B: 0, C: "1.1%", D: '', E: '', factorEditable: true},
-    { A: "EFE", B: 0, C: "1.7%", D: '', E: '', factorEditable: true },
+    { A: "PRECIO REAL", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: {fontWeight: 'bold' }, formula: { B: "(B0 * B1) / 31.10347" } },
+    { A: "GOLD", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: { fontWeight: 'bold' }, factorStyle: { }, formula: { C: "(B2 - B3)" } },
+    { A: "", B: "", C: "", D: '', E: '' },
+    { A: "", B: "", C: "", D: '', E: '' },
+    { A: "Cuenta", B: 0, C: "1.1%", D: '', E: '', factorEditable: true, formula: { B: "B3 - D6", D: "B3 * C6" } },
+    { A: "Efe", B: 0, C: "1.7%", D: '', E: '', factorEditable: true, formula: { B: "B3 - D7", D: "B3 * C7" } },
     { A: "USDT", B: "Neto Cuenta", C: "Neto Efe", D: "PESOS", E: "Factor", ...bgBlue  },
-    { A: "", B: 0, C: 0, D: 0, E: "90.5%" },
-    { A: "", B: 0, C: 0, D: 0, E: "91.0%" },
-    { A: "", B: 0, C: 0, D: 0, E: "91.5%" },
-    { A: "", B: 0, C: 0, D: 0, E: "92.0%" },
-    { A: "", B: 0, C: 0, D: 0, E: "92.5%" },
-    { A: "", B: 0, C: 0, D: 0, E: "93.0%" },
-    { A: "", B: 0, C: 0, D: 0, E: "93.5%" },
-    { A: "", B: 0, C: 0, D: 0, E: "94.0%" },
-    { A: "", B: 0, C: 0, D: 0, E: "94.5%" },
-    { A: "", B: 0, C: 0, D: 0, E: "95.0%" },
-    { A: "", B: 0, C: 0, D: 0, E: "0.0%", eEditable: true },
+    { A: "", B: 0, C: 0, D: 0, E: "90.5%", formula: { D: "B3 * E9", B: "B6 * E9", C: "B7 * E9", A: "D9 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "91.0%", formula: { D: "B3 * E10", B: "B6 * E10", C: "B7 * E10", A: "D10 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "91.5%", formula: { D: "B3 * E11", B: "B6 * E11", C: "B7 * E11", A: "D11 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "92.0%", formula: { D: "B3 * E12", B: "B6 * E12", C: "B7 * E12", A: "D12 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "92.5%", formula: { D: "B3 * E13", B: "B6 * E13", C: "B7 * E13", A: "D13 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "93.0%", formula: { D: "B3 * E14", B: "B6 * E14", C: "B7 * E14", A: "D14 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "93.5%", formula: { D: "B3 * E15", B: "B6 * E15", C: "B7 * E15", A: "D15 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "94.0%", formula: { D: "B3 * E16", B: "B6 * E16", C: "B7 * E16", A: "D16 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "94.5%", formula: { D: "B3 * E17", B: "B6 * E17", C: "B7 * E17", A: "D17 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "95.0%", formula: { D: "B3 * E18", B: "B6 * E18", C: "B7 * E18", A: "D18 / B1" } },
+    { A: "INDIVIDUAL", B: 0, C: 0, D: 0, E: "0.0%", eEditable: true, formula: { D: "B3 * E19", B: "B6 * E19", C: "B7 * E19", A: "D19 / B1" } },
 ]
 
 export default function Formulario() {
@@ -322,6 +329,7 @@ export default function Formulario() {
         const fixVal = Number(fix)
         const kitco = nowData.kitco
         const dolar = nowData.dolar
+        const goldPrice = Number(String(nowData.other).substring(0, 6))
 
         // 0: ONZA
         newDataForm[0].B = kitco
@@ -337,7 +345,7 @@ export default function Formulario() {
         newDataForm[2].C = ""
 
         // 3: GOLD (B3 en Excel) = B1*B2/A5
-        const goldB3 = kitco * dolar
+        const goldB3 = goldPrice
         newDataForm[3].B = goldB3
         newDataForm[3].C = goldB2-goldB3
 
@@ -348,13 +356,13 @@ export default function Formulario() {
 
         // 6: 1.1% CUENTA
         const factor6 = Number(String(newDataForm[6].C).replace('%', '')) / 100
-        newDataForm[6].B = goldB2 - (goldB2 * factor6)
         newDataForm[6].D = goldB2 * factor6
+        newDataForm[6].B = goldB2 - newDataForm[6].D
 
         // 7: 1.7% EFE
         const factor7 = Number(String(newDataForm[7].C).replace('%', '')) / 100
-        newDataForm[7].B = goldB2 - (goldB2 * factor7)
         newDataForm[7].D = goldB2 * factor7
+        newDataForm[7].B = goldB2 - newDataForm[7].D
 
         // Tabla de porcentajes a partir del índice 9
         for (let i = 9; i < newDataForm.length; i++) {
@@ -564,44 +572,48 @@ export default function Formulario() {
                                     </tr>
                                     </thead>
                                     <tbody>
-                                    {dataForm.map((row, index) => (
-                                        <tr key={index} style={row.style}>
-                                            <td>{index}</td>
-                                            <td style={row.entidadStyle}>{row.formatEn ? formatToMoney(row.A) : row.A}</td>
-                                            <td style={row.goldStyle}>{typeof row.B === 'number' ? formatToMoney(row.B) : row.B}</td>
-                                            <td style={row.factorStyle}>
-                                                {row.factorEditable ? (
-                                                    <input type="text"
-                                                           value={row.C}
-                                                           className={'form-control'}
-                                                           autoComplete={'off'}
-                                                           placeholder={"0.0%"}
-                                                           onChange={(e) => {
-                                                               const newData = [...dataForm]
-                                                               newData[index].C = e.target.value
-                                                               setDataForm(newData)
-                                                               calculos(data)
-                                                           }}
-                                                    />
-                                                ) : (typeof row.C === 'number' ? formatToMoney(row.C) : row.C)}</td>
-                                            <td style={row.goldStyle}>{typeof row.D === 'number' ? formatToMoney(row.D) : row.D}</td>
-                                            <td style={row.goldStyle}>
-                                                {row.eEditable ? (
-                                                    <input type="text"
-                                                           value={row.E}
-                                                           className={'form-control'}
-                                                           autoComplete={'off'}
-                                                           placeholder={"0.0%"}
-                                                           onChange={(e) => {
-                                                               const newData = [...dataForm]
-                                                               newData[index].E = e.target.value
-                                                               setDataForm(newData)
-                                                               calculos(data)
-                                                           }}
-                                                    />
-                                                ) : row.E}</td>
-                                        </tr>
-                                    ))}
+                                    {dataForm.map((row, index) => {
+                                        const renderCell = (value: string | number, formula?: string, style?: object, isEditable?: boolean, col?: 'C' | 'E') => {
+                                            const content = isEditable ? (
+                                                <input type="text"
+                                                       value={value}
+                                                       className={'form-control'}
+                                                       autoComplete={'off'}
+                                                       placeholder={"0.0%"}
+                                                       onChange={(e) => {
+                                                           const newData = [...dataForm]
+                                                           if (col === 'C') newData[index].C = e.target.value
+                                                           if (col === 'E') newData[index].E = e.target.value
+                                                           setDataForm(newData)
+                                                           calculos(data)
+                                                       }}
+                                                />
+                                            ) : (typeof value === 'number' ? formatToMoney(value) : value);
+
+                                            if (formula) {
+                                                return (
+                                                    <OverlayTrigger
+                                                        placement="top"
+                                                        overlay={<Tooltip>{formula}</Tooltip>}
+                                                    >
+                                                        <td style={style}>{content}</td>
+                                                    </OverlayTrigger>
+                                                );
+                                            }
+                                            return <td style={style}>{content}</td>;
+                                        };
+
+                                        return (
+                                            <tr key={index} style={row.style}>
+                                                <td>{index}</td>
+                                                {renderCell(row.formatEn ? formatToMoney(row.A) : row.A, row.formula?.A, row.entidadStyle)}
+                                                {renderCell(row.B, row.formula?.B, row.goldStyle)}
+                                                {renderCell(row.C, row.formula?.C, row.factorStyle, row.factorEditable, 'C')}
+                                                {renderCell(row.D, row.formula?.D, row.goldStyle)}
+                                                {renderCell(row.E ?? '', row.formula?.E, row.goldStyle, row.eEditable, 'E')}
+                                            </tr>
+                                        );
+                                    })}
                                     </tbody>
                                 </table>
                             </div>
