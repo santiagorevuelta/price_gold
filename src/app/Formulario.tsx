@@ -151,7 +151,7 @@ export default function Formulario() {
                 data: newData,
                 updatedAt: new Date()
             });
-        } catch (error: { code: string, message: string}) {
+        } catch (error) {
             if (error.code === 'permission-denied') {
                 toast.error("Error de permisos en Firebase. Revisa las reglas de seguridad.");
             } else {
