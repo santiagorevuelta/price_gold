@@ -717,7 +717,7 @@ export default function Formulario() {
                                         {logs.map((log) => (
                                             <tr key={log.id}>
                                                 <td>{log.timestamp?.toDate ? log.timestamp.toDate().toLocaleString() : 'N/A'}</td>
-                                                <td><small>{log.userId?.substring(0, 8)}...</small></td>
+                                                <td><small>{log.userId?.substring(0, 10)}...</small></td>
                                                 <td><small>{log.platform} / {log.userAgent?.split(') ')[0]?.split(' (')[1] || 'N/A'}</small></td>
                                                 <td>{log.action}</td>
                                             </tr>
