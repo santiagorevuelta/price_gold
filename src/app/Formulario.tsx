@@ -29,11 +29,11 @@ export interface FormType{
     D?: string | number | undefined;
     E?: string | number;
     formatEn?: boolean;
-    goldStyle?: object;
-    factorStyle?: object;
-    entidadStyle?: object;
+    goldStyle?: React.StyleHTMLAttributes<object>;
+    factorStyle?:  React.StyleHTMLAttributes<object>;
+    entidadStyle?: React.StyleHTMLAttributes<object>;
     factorEditable?: boolean;
-    style?: object;
+    style?: React.StyleHTMLAttributes<object>;
     eEditable?: boolean;
     formula?: {
         B?: string;
@@ -57,11 +57,21 @@ export interface DataType{
 
 const bgBlue ={ style: {fontWeight: 'bold'}}
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-expect-error
 const defaultForm: FormType[] = [
-    { A: "ONZA", B: 0, C: 0, D: '', E: '', goldStyle: { fontWeight: 'bold' }, entidadStyle: { fontWeight: 'bold' }, formula: { C: "B0 / 31.10347" } },
-    { A: "USDT", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: {  fontWeight: 'bold' } },
-    { A: "PRECIO REAL", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: {fontWeight: 'bold' }, formula: { B: "(B0 * B1) / 31.10347" } },
-    { A: "GOLD", B: 0, C: 0, D: '', E: '', entidadStyle: { fontWeight: 'bold' }, goldStyle: { fontWeight: 'bold' }, factorStyle: { }, formula: { C: "(B2 - B3)" } },
+    { A: "ONZA", B: "", C: 0,D:'',E:'',F:'' ,goldStyle: {fontWeight: 'bold'},entidadStyle:{fontWeight: 'bold'}, formula: { C: "B0 / 31.10347" }  },
+    {
+        A: "USD", B: "", C: 0,D:'',E:'',F:'', entidadStyle: {color: "red",fontWeight: 'bold'},goldStyle: {color: "red",fontWeight: 'bold'}, formula: { B: "(B0 * B1) / 31.10347" }},
+    {A: "Precio real", B: "", C: 0,D:'',E:'',F:'',entidadStyle:{fontWeight: 'bold'}, goldStyle: {color: "red",fontWeight: 'bold'}, formula: { B: "",C: "(B2 - B3)" } },
+    {
+        A: "GOLD",
+        B: "",
+        C: 0,D:'',E:'',F:'',
+        entidadStyle:{fontWeight: 'bold'},
+        goldStyle: {backgroundColor: "yellow",color:'red',fontWeight: 'bold'},
+        factorStyle: {color: "red"}
+    },
     { A: "", B: "", C: "", D: '', E: '' },
     { A: "", B: "", C: "", D: '', E: '' },
     { A: "Cuenta", B: 0, C: "1.1", D: '', E: '', factorEditable: true, formula: { B: "B3 - D6", D: "B3 * C6" } },
@@ -392,7 +402,7 @@ export default function Formulario() {
         const fixVal = Number(fix)
         const kitco = nowData.kitco
         const dolar = nowData.dolar
-        const goldPrice = Number(String(nowData.other).substring(0, 6))
+        const goldPrice = nowData.other//Number(String(nowData.other).substring(0, 6))
 
         // 0: ONZA
         newDataForm[0].B = kitco
@@ -400,10 +410,11 @@ export default function Formulario() {
 
         // 1: USDT
         newDataForm[1].B = dolar
-        newDataForm[1].C = "" // No se usa según Excel
+        newDataForm[1].C = dolar+10 // No se usa según Excel
 
         // 2: PRECIO REAL (B3 en Excel)
-        const goldB2 = kitco * dolar / fixVal;
+        const goldB2 = Number(kitco * dolar)/Number(fixVal) * 1000//kitco * dolar / fixVal;
+
         newDataForm[2].B = goldB2
         newDataForm[2].C = ""
 
@@ -641,7 +652,8 @@ export default function Formulario() {
                                                 <input type="text"
                                                        className={'form-control'}
                                                        autoComplete={'off'}
-                                                       placeholder={"0.0%"}
+                                                       placeholder={String(value)}
+                                                       defaultValue={String(value)}
                                                        onChange={(e) =>{
                                                            const newData = [...dataForm]
                                                            if (col === 'C') newData[index].C = e.target.value
