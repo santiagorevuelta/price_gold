@@ -5,6 +5,7 @@ import {Col, OverlayTrigger, Row, Tooltip} from "react-bootstrap";
 import { doc, onSnapshot, setDoc, addDoc, collection, query, orderBy, limit, getDocs } from "firebase/firestore";
 import { db, auth } from "@/app/firebase";
 import { signInAnonymously } from "firebase/auth";
+import Presence from "@/app/Presence";
 
 import {toast, ToastContainer} from "react-toastify";
 
@@ -575,6 +576,7 @@ export default function Formulario() {
 
     return (
         <>
+            <Presence />
             <ToastContainer />
             <main className={'card'}>
                 <Row>
