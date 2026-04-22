@@ -62,15 +62,16 @@ const bgBlue ={ style: {fontWeight: 'bold'}}
 const defaultForm: FormType[] = [
     { A: "ONZA", B: "", C: 0,D:'',E:'',F:'' ,goldStyle: {fontWeight: 'bold'},entidadStyle:{fontWeight: 'bold'}, formula: { C: "B0 / 31.10347" }  },
     {
-        A: "USD", B: "", C: 0,D:'',E:'',F:'', entidadStyle: {color: "red",fontWeight: 'bold'},goldStyle: {color: "red",fontWeight: 'bold'}, formula: { B: "(B0 * B1) / 31.10347" }},
-    {A: "Precio real", B: "", C: 0,D:'',E:'',F:'',entidadStyle:{fontWeight: 'bold'}, goldStyle: {color: "red",fontWeight: 'bold'}, formula: { B: "",C: "(B2 - B3)" } },
+        A: "USD", B: "", C: 0,D:'',E:'',F:'', entidadStyle: {color: "red",fontWeight: 'bold'},goldStyle: {color: "red",fontWeight: 'bold'}, formula: { B: "Banco de Bogotá" }},
+    {A: "Precio Real", B: "", C: 0,D:'',E:'',F:'',entidadStyle:{fontWeight: 'bold'}, goldStyle: {color: "red",fontWeight: 'bold'}, formula: { B: "B0 * B1 / A4" } },
     {
         A: "GOLD",
         B: "",
         C: 0,D:'',E:'',F:'',
         entidadStyle:{fontWeight: 'bold'},
         goldStyle: {backgroundColor: "yellow",color:'red',fontWeight: 'bold'},
-        factorStyle: {color: "red"}
+        factorStyle: {color: "red"},
+        formula: { B: "Aplicación Gold Price" }
     },
     { A: "", B: "", C: "", D: '', E: '' },
     { A: "", B: "", C: "", D: '', E: '' },
@@ -110,8 +111,15 @@ export default function Formulario() {
         if(localStorage.getItem('data')){
             DataDefault = JSON.parse(localStorage.getItem('data') || JSON.stringify(DataDefault))
         }
-        if(localStorage.getItem('dataForm')){
-            //defaultForm = Object.assign(defaultForm,JSON.parse(localStorage.getItem('dataForm') || JSON.stringify(defaultForm)))
+        if(localStorage.getItem('configForm')){
+            try {
+                const config = JSON.parse(localStorage.getItem('configForm') || "{}");
+                if (config.cuenta !== undefined) defaultForm[6].C = config.cuenta;
+                if (config.efe !== undefined) defaultForm[7].C = config.efe;
+                if (config.extraFactor !== undefined) defaultForm[19].E = config.extraFactor;
+            } catch (e) {
+                console.error("Error parsing configForm", e);
+            }
         }
     }
     const [isMobile, setIsMobile] = useState(false);
@@ -145,10 +153,26 @@ export default function Formulario() {
         const docRef = doc(db, "config", "dataForm");
         const unsubscribe = onSnapshot(docRef, (docSnap) => {
             if (docSnap.exists()) {
-                const remoteData = docSnap.data().data as FormType[];
-                // Solo actualizamos si hay cambios reales para evitar bucles
-                if (JSON.stringify(remoteData) !== JSON.stringify(dataForm)) {
-                    setDataForm(remoteData);
+                const remoteData = docSnap.data();
+                // Si la data remota tiene el nuevo formato (solo cuenta, efe y opcionalmente factor extra)
+                if (remoteData.config) {
+                    const { cuenta, efe, extraFactor } = remoteData.config;
+                    const updatedForm = dataForm.map((row, idx) => {
+                        const newRow = { ...row };
+                        if (idx === 6 && cuenta !== undefined) newRow.C = cuenta;
+                        if (idx === 7 && efe !== undefined) newRow.C = efe;
+                        if (idx === 19 && extraFactor !== undefined) newRow.E = extraFactor;
+                        return newRow;
+                    });
+
+                    if (JSON.stringify(updatedForm) !== JSON.stringify(dataForm)) {
+                        setDataForm(updatedForm);
+                    }
+                } else if (Array.isArray(remoteData.data)) {
+                    // Fallback para formato antiguo (array completo)
+                    // if (JSON.stringify(remoteData.data) !== JSON.stringify(dataForm)) {
+                    //     setDataForm(remoteData.data);
+                    // }
                 }
             }
         });
@@ -179,9 +203,15 @@ export default function Formulario() {
         if (!isAuthenticated) return;
         try {
             const timestamp = new Date();
-            // Actualizar documento principal
+            const configToSave = {
+                cuenta: newData[6].C,
+                efe: newData[7].C,
+                extraFactor: newData[19]?.E
+            };
+
+            // Actualizar documento principal con solo la configuración esencial
             await setDoc(doc(db, "config", "dataForm"), {
-                data: newData,
+                config: configToSave,
                 updatedAt: timestamp
             });
 
@@ -191,9 +221,8 @@ export default function Formulario() {
                 userAgent: navigator.userAgent,
                 platform: navigator.platform,
                 timestamp: timestamp,
-                // Opcional: registrar que cambió exactamente (simplificado aquí como 'ajuste')
-                action: "ajuste_tabla",
-                dataSnapshot: newData
+                action: "ajuste_config",
+                configSnapshot: configToSave
             });
 
             // Actualizar lista local de logs
@@ -266,48 +295,52 @@ export default function Formulario() {
     }
 
     const init = useCallback(async () => {
-        const nowData = data
+       try {
+           const nowData = data
 
-        let res = await api.kitco()
-        if(res.mid === 0){
-            nowData.kitco_time = new Date().toLocaleTimeString()
-            if (typeof window !== "undefined") {
-                nowData.kitco = Number(localStorage.getItem('kitco') || defaultValueKitco)
-            }
-            setErrorKitko(true)
-        }else{
-            nowData.kitco = res.mid
-            nowData.kitco_time = new Date().toLocaleTimeString()
-            setErrorKitko(false)
-            if (typeof window !== "undefined") {
-                localStorage.setItem('kitco',String(res.mid))
-            }
-        }
+           let res = await api.kitco()
+           if(res.mid === 0){
+               nowData.kitco_time = new Date().toLocaleTimeString()
+               if (typeof window !== "undefined") {
+                   nowData.kitco = Number(localStorage.getItem('kitco') || defaultValueKitco)
+               }
+               setErrorKitko(true)
+           }else{
+               nowData.kitco = res.mid
+               nowData.kitco_time = new Date().toLocaleTimeString()
+               setErrorKitko(false)
+               if (typeof window !== "undefined") {
+                   localStorage.setItem('kitco',String(res.mid))
+               }
+           }
 
-        res = await api.other()
-        nowData.other = (res.mid)
-        nowData.other_time = new Date().toLocaleTimeString()
+           res = await api.other()
+           nowData.other = (res.mid)
+           nowData.other_time = new Date().toLocaleTimeString()
 
-        res = await api.bancodebogota()
-        nowData.dolar_time = new Date().toLocaleTimeString()
-        if(res.mid === 0){
-            if (typeof window !== "undefined") {
-                nowData.dolar = Number(localStorage.getItem('dolar') || defaultValue)
-            }
-            setIsError(true)
-        }else{
-            nowData.dolar = res.mid
-            setIsError(false)
-            if (typeof window !== "undefined") {
-                localStorage.setItem('dolar',String(res.mid))
-            }
-        }
+           res = await api.bancodebogota()
+           nowData.dolar_time = new Date().toLocaleTimeString()
+           if(res.mid === 0){
+               if (typeof window !== "undefined") {
+                   nowData.dolar = Number(localStorage.getItem('dolar') || defaultValue)
+               }
+               setIsError(true)
+           }else{
+               nowData.dolar = res.mid
+               setIsError(false)
+               if (typeof window !== "undefined") {
+                   localStorage.setItem('dolar',String(res.mid))
+               }
+           }
 
-        //Sacar promedios con el fix
-        nowData.other_prom = ((nowData.other*(res.mid)*(fix)))
-        nowData.kitco_prom = (((errorKitko?(nowData.kitco):nowData.kitco) *(res.mid)*(fix)))
-        saveIfChanged('data', nowData)
-        calculos(nowData)
+           //Sacar promedios con el fix
+           nowData.other_prom = ((nowData.other*(res.mid)*(fix)))
+           nowData.kitco_prom = (((errorKitko?(nowData.kitco):nowData.kitco) *(res.mid)*(fix)))
+           saveIfChanged('data', nowData)
+           calculos(nowData)
+       }catch {
+           alert("Error")
+       }
      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -342,7 +375,7 @@ export default function Formulario() {
 
                 // recompute prom based on dolar result present or previous
                 const dolarToUse = banco.mid || data.dolar
-                const kitcoVal = kitco.mid ? kitco.mid : nowData.kitco + 2
+                const kitcoVal = kitco.mid ? kitco.mid : nowData.kitco
                 const kVal = (errorKitko ? kitcoVal : kitcoVal)
                 nowData.other_prom = (nowData.other * (dolarToUse) * (fix))
                 nowData.kitco_prom = (kVal * (dolarToUse) * (fix))
@@ -393,12 +426,14 @@ export default function Formulario() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+
+    console.log(dataForm)
+
     const calculos = (nowData: DataType) => {
         setData({ ...nowData })
 
         // clone dataForm to avoid in-place mutation
         const newDataForm = dataForm.map((row) => ({ ...row }))
-
         const fixVal = Number(fix)
         const kitco = nowData.kitco
         const dolar = nowData.dolar
@@ -410,22 +445,22 @@ export default function Formulario() {
 
         // 1: USDT
         newDataForm[1].B = dolar
-        newDataForm[1].C = dolar+10 // No se usa según Excel
+        newDataForm[1].A = "USD"
+        newDataForm[1].C = "" // No se usa según Excel
 
-        // 2: PRECIO REAL (B3 en Excel)
-        const goldB2 = Number(kitco * dolar)/Number(fixVal) * 1000//kitco * dolar / fixVal;
-
+        // 2: B2 = B0 * B1 / A4
+        const goldB2 = Number(kitco * dolar) / Number(fixVal)
         newDataForm[2].B = goldB2
         newDataForm[2].C = ""
 
-        // 3: GOLD (B3 en Excel) = B1*B2/A5
+        // 3: GOLD (B3 en Excel) = Aplicación de gold price
         const goldB3 = goldPrice
         newDataForm[3].B = goldB3
-        newDataForm[3].C = goldB2-goldB3
+        newDataForm[3].C = goldB2 - goldB3
 
 
 
-        // 4: Fix en A5
+        // 4: Fix en A4
         newDataForm[4].A = String(fixVal)
 
         // 6: 1.1% CUENTA
@@ -455,7 +490,13 @@ export default function Formulario() {
         const prev = JSON.stringify(dataForm)
         const next = JSON.stringify(newDataForm)
         if (prev !== next) {
-            saveIfChanged('dataForm', newDataForm)
+            // Solo guardamos en localStorage la configuración mínima para evitar desfasar información dinámica
+            const configMinimal = {
+                cuenta: newDataForm[6].C,
+                efe: newDataForm[7].C,
+                extraFactor: newDataForm[19]?.E
+            };
+            saveIfChanged('configForm', configMinimal)
             setDataForm(newDataForm)
             saveToFirebase(newDataForm)
         }
@@ -653,7 +694,7 @@ export default function Formulario() {
                                                        className={'form-control'}
                                                        autoComplete={'off'}
                                                        placeholder={String(value)}
-                                                       defaultValue={String(value)}
+                                                       // defaultValue={String(value)}
                                                        onChange={(e) =>{
                                                            const newData = [...dataForm]
                                                            if (col === 'C') newData[index].C = e.target.value
