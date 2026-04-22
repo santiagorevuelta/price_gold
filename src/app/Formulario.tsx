@@ -129,6 +129,8 @@ export default function Formulario() {
     const [fix] = useState(31.10347)
     const [dataForm, setDataForm] = useState<FormType[]>(defaultForm);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
+    const editingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const [logs, setLogs] = useState<[]>([]);
     const [showLogs, setShowLogs] = useState(false);
 
@@ -155,13 +157,13 @@ export default function Formulario() {
             if (docSnap.exists()) {
                 const remoteData = docSnap.data();
                 // Si la data remota tiene el nuevo formato (solo cuenta, efe y opcionalmente factor extra)
-                if (remoteData.config) {
-                    const { cuenta, efe, extraFactor } = remoteData.config;
+                if (remoteData.config && !isEditing) {
+                    const { cuenta, efe } = remoteData.config;
                     const updatedForm = dataForm.map((row, idx) => {
                         const newRow = { ...row };
                         if (idx === 6 && cuenta !== undefined) newRow.C = cuenta;
                         if (idx === 7 && efe !== undefined) newRow.C = efe;
-                        if (idx === 19 && extraFactor !== undefined) newRow.E = extraFactor;
+                        //if (idx === 19 && extraFactor !== undefined) newRow.E = extraFactor;
                         return newRow;
                     });
 
@@ -199,7 +201,7 @@ export default function Formulario() {
     }
 
     // Guardar cambios en Firebase y registrar logs
-    const saveToFirebase = async (newData: FormType[]) => {
+    const saveToFirebase = useCallback(async (newData: FormType[]) => {
         if (!isAuthenticated) return;
         try {
             const timestamp = new Date();
@@ -229,13 +231,17 @@ export default function Formulario() {
             fetchLogs();
 
         } catch (error) {
+            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+            // @ts-expect-error
             if (error.code === 'permission-denied') {
                 toast.error("Error de permisos en Firebase. Revisa las reglas de seguridad.");
             } else {
+                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                // @ts-expect-error
                 toast.error("Error al sincronizar con Firebase: " + error.message);
             }
         }
-    }
+    }, [isAuthenticated, isEditing]);
     const defaultValue = "4333.00"
     const defaultValueKitco= "3310.08"
 
@@ -296,53 +302,60 @@ export default function Formulario() {
 
     const init = useCallback(async () => {
        try {
-           const nowData = data
+           const nowData = { ...data };
 
-           let res = await api.kitco()
-           if(res.mid === 0){
+           // Realizar peticiones en paralelo para mejorar la velocidad de carga
+           const [resKitco, resOther, resBancodebogota] = await Promise.all([
+               api.kitco(),
+               api.other(),
+               api.bancodebogota()
+           ]);
+
+           // Procesar Kitco
+           if(resKitco.mid === 0){
                nowData.kitco_time = new Date().toLocaleTimeString()
                if (typeof window !== "undefined") {
                    nowData.kitco = Number(localStorage.getItem('kitco') || defaultValueKitco)
                }
                setErrorKitko(true)
            }else{
-               nowData.kitco = res.mid
+               nowData.kitco = resKitco.mid
                nowData.kitco_time = new Date().toLocaleTimeString()
                setErrorKitko(false)
                if (typeof window !== "undefined") {
-                   localStorage.setItem('kitco',String(res.mid))
+                   localStorage.setItem('kitco',String(resKitco.mid))
                }
            }
 
-           res = await api.other()
-           nowData.other = (res.mid)
+           // Procesar Other
+           nowData.other = resOther.mid
            nowData.other_time = new Date().toLocaleTimeString()
 
-           res = await api.bancodebogota()
+           // Procesar Banco de Bogotá
            nowData.dolar_time = new Date().toLocaleTimeString()
-           if(res.mid === 0){
+           if(resBancodebogota.mid === 0){
                if (typeof window !== "undefined") {
                    nowData.dolar = Number(localStorage.getItem('dolar') || defaultValue)
                }
                setIsError(true)
            }else{
-               nowData.dolar = res.mid
+               nowData.dolar = resBancodebogota.mid
                setIsError(false)
                if (typeof window !== "undefined") {
-                   localStorage.setItem('dolar',String(res.mid))
+                   localStorage.setItem('dolar',String(resBancodebogota.mid))
                }
            }
 
            //Sacar promedios con el fix
-           nowData.other_prom = ((nowData.other*(res.mid)*(fix)))
-           nowData.kitco_prom = (((errorKitko?(nowData.kitco):nowData.kitco) *(res.mid)*(fix)))
+           nowData.other_prom = ((nowData.other*(nowData.dolar)*(fix)))
+           nowData.kitco_prom = ((nowData.kitco *(nowData.dolar)*(fix)))
            saveIfChanged('data', nowData)
            calculos(nowData)
-       }catch {
-           alert("Error")
+       }catch (error) {
+           console.error("Error in init:", error);
        }
      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [data, fix, errorKitko, defaultValueKitco, defaultValue]);
 
 
     useEffect(() => {
@@ -425,15 +438,11 @@ export default function Formulario() {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-
-
-    console.log(dataForm)
-
-    const calculos = (nowData: DataType) => {
+    const calculos = (nowData: DataType, currentForm?: FormType[]) => {
         setData({ ...nowData })
 
         // clone dataForm to avoid in-place mutation
-        const newDataForm = dataForm.map((row) => ({ ...row }))
+        const newDataForm = (currentForm || dataForm).map((row) => ({ ...row }))
         const fixVal = Number(fix)
         const kitco = nowData.kitco
         const dolar = nowData.dolar
@@ -464,11 +473,13 @@ export default function Formulario() {
         newDataForm[4].A = String(fixVal)
 
         // 6: 1.1% CUENTA
+        if (newDataForm[6].C === "") newDataForm[6].C = "1.1";
         const factor6 = Number(String(newDataForm[6].C).replace('%', '')) / 100
         newDataForm[6].D = goldB2 * factor6
         newDataForm[6].B = goldB2 - newDataForm[6].D
 
         // 7: 1.7% EFE
+        if (newDataForm[7].C === "") newDataForm[7].C = "1.7";
         const factor7 = Number(String(newDataForm[7].C).replace('%', '')) / 100
         newDataForm[7].D = goldB2 * factor7
         newDataForm[7].B = goldB2 - newDataForm[7].D
@@ -498,7 +509,9 @@ export default function Formulario() {
             };
             saveIfChanged('configForm', configMinimal)
             setDataForm(newDataForm)
-            saveToFirebase(newDataForm)
+            if (!isEditing) {
+                saveToFirebase(newDataForm)
+            }
         }
     }
 
@@ -694,13 +707,36 @@ export default function Formulario() {
                                                        className={'form-control'}
                                                        autoComplete={'off'}
                                                        placeholder={String(value)}
-                                                       // defaultValue={String(value)}
+                                                       //value={String(value)}
                                                        onChange={(e) =>{
+                                                           setIsEditing(true);
+                                                           if (editingTimeoutRef.current) clearTimeout(editingTimeoutRef.current);
+                                                           editingTimeoutRef.current = setTimeout(() => {
+                                                               setIsEditing(false);
+                                                           }, 5000); // 5 segundos de gracia después de editar
+
                                                            const newData = [...dataForm]
                                                            if (col === 'C') newData[index].C = e.target.value
                                                            if (col === 'E') newData[index].E = e.target.value
                                                            setDataForm(newData)
-                                                           calculos(data)
+                                                           calculos(data, newData)
+                                                       }}
+                                                       onBlur={(e) => {
+                                                           // Al perder el foco, forzamos el fin de la edición para que se guarde
+                                                           setIsEditing(false);
+                                                           if (editingTimeoutRef.current) clearTimeout(editingTimeoutRef.current);
+
+                                                           const newData = [...dataForm]
+                                                           let val = e.target.value;
+                                                           if (val === "") {
+                                                               if (index === 6) val = "1.1";
+                                                               if (index === 7) val = "1.7";
+                                                           }
+                                                           if (col === 'C') newData[index].C = val
+                                                           if (col === 'E') newData[index].E = val
+                                                           setDataForm(newData)
+                                                           calculos(data, newData)
+                                                           saveToFirebase(newData);
                                                        }}
                                                 />
                                             ) : (typeof value === 'number' ? formatToMoney(value) : value);
