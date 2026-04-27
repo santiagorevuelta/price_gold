@@ -7,7 +7,7 @@ import { Container, Table, Badge, Card } from 'react-bootstrap';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 export default function StatsPage() {
-    const [onlineUsers, setOnlineUsers] = useState<any[]>([]);
+    const [onlineUsers, setOnlineUsers] = useState<Record<string, number>[]>([]);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
 
     useEffect(() => {
@@ -63,8 +63,8 @@ export default function StatsPage() {
                                 <tr key={user.id}>
                                     <td><small className="text-monospace">{user.id}</small></td>
                                     <td>
-                                        {user.lastSeen?.toDate ? 
-                                            user.lastSeen.toDate().toLocaleString() : 
+                                        {user.lastSeen?.toDate ?
+                                            user.lastSeen.toDate().toLocaleString() :
                                             'En línea ahora'}
                                     </td>
                                     <td>

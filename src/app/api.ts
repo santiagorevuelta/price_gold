@@ -57,7 +57,10 @@ const api = {
      try {
          const response = await axios.get(`/api/getGold`, { timeout: 10000, signal });
          const result = response.data;
-         res.mid = Number((result.items[0]['xauPrice']* 32.1507466).toFixed(2))
+         //
+         //kilo *32.1507466
+         //gramo /31.1034768
+         res.mid = Number((result.items[0]['xauPrice'] / 31.1034768).toFixed(2))
          return res
      }catch(e) {
          console.error(e)

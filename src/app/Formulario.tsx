@@ -352,6 +352,7 @@ export default function Formulario() {
            nowData.kitco_prom = ((nowData.kitco *(nowData.dolar)*(fix)))
            saveIfChanged('data', nowData)
            calculos(nowData)
+           fetchLogs();
        }catch (error) {
            console.error("Error in init:", error);
        }
@@ -447,7 +448,9 @@ export default function Formulario() {
         const fixVal = Number(fix)
         const kitco = nowData.kitco
         const dolar = nowData.dolar
-        const goldPrice = nowData.other//Number(String(nowData.other).substring(0, 6))
+        const goldPrice = Number(nowData.other)//Number(String(nowData.other).substring(0, 6))
+
+        //Number(nowData.other)//Number(parseFloat(String(data.other_prom)).toFixed(2));
 
         // 0: ONZA
         newDataForm[0].B = kitco
