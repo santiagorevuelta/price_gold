@@ -184,6 +184,7 @@ export default function Formulario() {
         fetchLogs();
 
         return () => unsubscribe();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isAuthenticated, dataForm]);
 
     const fetchLogs = async () => {
@@ -242,12 +243,11 @@ export default function Formulario() {
                 toast.error("Error al sincronizar con Firebase: " + error.message);
             }
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isAuthenticated, isEditing]);
     const defaultValue = "4333.00"
-    const defaultValueKitco= "3310.08"
 
     useEffect(() => {
-        init().then(() => {});
         const metaViewport = document.createElement('meta');
         metaViewport.name = 'viewport';
         metaViewport.content = 'width=device-width, initial-scale=1.0, user-scalable=no';
@@ -258,7 +258,6 @@ export default function Formulario() {
         return () => {
             document.head.removeChild(metaViewport);
         };
-     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
@@ -301,65 +300,6 @@ export default function Formulario() {
         }
     }
 
-    const init = useCallback(async () => {
-       try {
-           const nowData = { ...data };
-
-           // Realizar peticiones en paralelo para mejorar la velocidad de carga
-           const [resKitco, resOther, resBancodebogota] = await Promise.all([
-               api.kitco(),
-               api.other(),
-               api.bancodebogota()
-           ]);
-
-           // Procesar Kitco
-           if(resKitco.mid === 0){
-               nowData.kitco_time = new Date().toLocaleTimeString()
-               if (typeof window !== "undefined") {
-                   nowData.kitco = Number(localStorage.getItem('kitco') || defaultValueKitco)
-               }
-               setErrorKitko(true)
-           }else{
-               nowData.kitco = resKitco.mid
-               nowData.kitco_time = new Date().toLocaleTimeString()
-               setErrorKitko(false)
-               if (typeof window !== "undefined") {
-                   localStorage.setItem('kitco',String(resKitco.mid))
-               }
-           }
-
-           // Procesar Other
-           nowData.other = resOther.mid
-           nowData.other_time = new Date().toLocaleTimeString()
-
-           // Procesar Banco de Bogotá
-           nowData.dolar_time = new Date().toLocaleTimeString()
-           if(resBancodebogota.mid === 0){
-               if (typeof window !== "undefined") {
-                   nowData.dolar = Number(localStorage.getItem('dolar') || defaultValue)
-               }
-               setIsError(true)
-           }else{
-               nowData.dolar = resBancodebogota.mid
-               setIsError(false)
-               if (typeof window !== "undefined") {
-                   localStorage.setItem('dolar',String(resBancodebogota.mid))
-               }
-           }
-
-           //Sacar promedios con el fix
-           nowData.other_prom = ((nowData.other*(nowData.dolar)*(fix)))
-           nowData.kitco_prom = ((nowData.kitco *(nowData.dolar)*(fix)))
-           saveIfChanged('data', nowData)
-           calculos(nowData)
-           fetchLogs();
-       }catch (error) {
-           console.error("Error in init:", error);
-       }
-     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [data, fix, errorKitko, defaultValueKitco, defaultValue]);
-
-
     useEffect(() => {
         let handle: number | undefined
         let stopped = false
@@ -377,6 +317,9 @@ export default function Formulario() {
                 const other = await api.other(ctrl.signal)
                 const banco = await api.bancodebogota(ctrl.signal)
 
+                setErrorKitko(kitco.mid === 0)
+                setIsError(banco.mid === 0)
+
                 // Build nowData based on previous state to avoid stale
                 const nowData = {
                     ...data,
@@ -391,7 +334,7 @@ export default function Formulario() {
                 // recompute prom based on dolar result present or previous
                 const dolarToUse = banco.mid || data.dolar
                 const kitcoVal = kitco.mid ? kitco.mid : nowData.kitco
-                const kVal = (errorKitko ? kitcoVal : kitcoVal)
+                const kVal = kitcoVal
                 nowData.other_prom = (nowData.other * (dolarToUse) * (fix))
                 nowData.kitco_prom = (kVal * (dolarToUse) * (fix))
 
