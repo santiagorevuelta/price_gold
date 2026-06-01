@@ -1,8 +1,17 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { chromium } from 'playwright';
 
-let cache: { usd: string[]; ts: number } | null = null
-const TTL = 60_000
+interface UsdData {
+    usd: string[];
+    image: string | null;
+    fecha: string | null;
+    fetchedAt: string;
+}
+
+let cache: { data: UsdData; ts: number } | null = null;
+const TTL = 60_000;
+
+const BASE = process.env.GOLD_API_BASE || 'https://gold-data-api.fly.dev';
+const API_KEY = process.env.GOLD_API_KEY || '';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== 'GET') {
@@ -10,30 +19,28 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
     try {
         if (cache && Date.now() - cache.ts < TTL) {
-            res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300')
-            return res.status(200).json({ usd: cache.usd })
+            res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+            return res.status(200).json({ usd: cache.data.usd });
         }
-        const browser = await chromium.launch({ headless: true });
-        const page = await browser.newPage();
-        await page.goto('https://pbit.bancodebogota.com/Indicadores/Tirilla.aspx', { waitUntil: 'domcontentloaded', timeout: 15000 });
-        let usd = await page.$$eval('#ctl00_MarPrinc > span:nth-child(3)', (elements) => {
-            return elements.map((e) => e.textContent?.trim() || '');
+
+        const response = await fetch(`${BASE}/api/usd`, {
+            headers: { 'x-api-key': API_KEY },
+            signal: AbortSignal.timeout(15000),
         });
-        if(usd.length === 0){
-             usd = await page.$$eval('#ctl00_MarPrinc > span:nth-child(2)', (elements) => {
-                return elements.map((e) => e.textContent?.trim() || '');
-            });
-        }
-        await browser.close();
-        cache = { usd, ts: Date.now() }
-        res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300')
-        return res.status(200).json({ usd });
+
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+        const data: UsdData = await response.json();
+        cache = { data, ts: Date.now() };
+        res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+        return res.status(200).json({ usd: data.usd });
+
     } catch (error) {
         console.error('Error fetching USD:', error);
         if (cache) {
-            res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300')
-            return res.status(200).json({ usd: cache.usd })
+            res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+            return res.status(200).json({ usd: cache.data.usd });
         }
-        return res.status(500).json({ error: 'Internal Server Error' });
+        return res.status(503).json({ error: 'Service temporarily unavailable' });
     }
 }

@@ -1,26 +1,20 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-
-interface GoldPriceData {
-    items: Array<{
-        curr: string;
-        xauPrice: number;
-        xagPrice: number;
-        chgXau: number;
-        chgXag: number;
-        pcXau: number;
-        pcXag: number;
-        xauClose: number;
-        xagClose: number;
-    }>;
-    ts: number;
-    tsj: number;
-    date: string;
-    [key: string]: unknown;
+interface GoldData {
+    xauPrice: string | number;
+    xauCop: number;
+    xagCopKg: number;
+    goldUsdOz: number;
+    silverUsdOz: number;
+    fetchedAt: string;
+    stale?: boolean;
 }
 
-let cache: { data: GoldPriceData; ts: number } | null = null;
+let cache: { data: GoldData; ts: number } | null = null;
 const TTL = 60_000;
+
+const BASE = process.env.GOLD_API_BASE || 'https://gold-data-api.fly.dev';
+const API_KEY = process.env.GOLD_API_KEY || '';
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== 'GET') {
@@ -32,29 +26,14 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
             return res.status(200).json(cache.data);
         }
 
-        const response = await fetch('https://data-asg.goldprice.org/dbXRates/COP', {
-            method: 'GET',
-            headers: {
-                'accept': '*/*',
-                'accept-language': 'en-US,en;q=0.9,es;q=0.8',
-                'origin': 'https://goldprice.org',
-                'referer': 'https://goldprice.org/',
-                'sec-ch-ua': '"Not(A:Brand";v="8", "Chromium";v="144", "Google Chrome";v="144"',
-                'sec-ch-ua-mobile': '?0',
-                'sec-ch-ua-platform': '"macOS"',
-                'sec-fetch-dest': 'empty',
-                'sec-fetch-mode': 'cors',
-                'sec-fetch-site': 'same-site',
-                'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36'
-            }
+        const response = await fetch(`${BASE}/api/gold`, {
+            headers: { 'x-api-key': API_KEY },
+            signal: AbortSignal.timeout(10000),
         });
 
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
-        const data: GoldPriceData = await response.json();
-
+        const data: GoldData = await response.json();
         cache = { data, ts: Date.now() };
         res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
         return res.status(200).json(data);
@@ -65,9 +44,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
             res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
             return res.status(200).json(cache.data);
         }
-        return res.status(500).json({ error: 'Internal Server Error' });
+        return res.status(503).json({ error: 'Service temporarily unavailable' });
     }
 }
 
 export default handler;
-

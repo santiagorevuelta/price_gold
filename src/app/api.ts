@@ -1,6 +1,3 @@
-import axios from "axios";
-
-
 const api = {
     bancodebogota: async (signal?: AbortSignal) => {
         const result = {mid:0}
@@ -30,20 +27,19 @@ const api = {
             return res;
         }
     },
-    other: async (signal?: AbortSignal)=>{
-        const res = {mid:0};
-     try {
-         const response = await axios.get(`/api/getGold`, { timeout: 10000, signal });
-         const result = response.data;
-         //
-         //kilo *32.1507466
-         //gramo /31.1034768
-         res.mid = Number((result.items[0]['xauPrice'] / 31.1034768).toFixed(2))
-         return res
-     }catch(e) {
-         console.error(e)
-         return res;
-     }
+    other: async (signal?: AbortSignal) => {
+        const res = {mid: 0};
+        try {
+            const response = await fetch('/api/getGold', { signal });
+            if (!response.ok) return res;
+            const result = await response.json();
+            // xauCop is already COP/gram from gold-data-api
+            if (result.xauCop) res.mid = Number(result.xauCop.toFixed(2));
+            return res;
+        } catch(e) {
+            console.error(e);
+            return res;
+        }
     }
 }
 
