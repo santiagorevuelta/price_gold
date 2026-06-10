@@ -245,8 +245,6 @@ export default function Formulario() {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isAuthenticated, isEditing]);
-    const defaultValue = "4333.00"
-
     useEffect(() => {
         const metaViewport = document.createElement('meta');
         metaViewport.name = 'viewport';
@@ -538,42 +536,12 @@ export default function Formulario() {
                                 </tr>
                                 </thead>
                                 <tbody>
-                                {errorKitko ? (
-                                    <tr>
-                                        <td>Ingrese Kitco</td>
-                                        <td>
-                                            <input
-                                                type={"number"}
-                                                className={'form-control'}
-                                                name={'kitco'}
-                                                placeholder={"kitco"}
-                                                autoComplete={'off'}
-                                                value={data.kitco}
-                                                onChange={(e) => {
-                                                    const nowData = {...data}
-
-                                                    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                                                    // @ts-expect-error
-                                                    nowData.kitco = Number(e.target.value) || null;
-                                                    setData({...nowData})
-                                                    calculos(nowData)
-                                                    if (typeof window !== "undefined") {
-                                                        localStorage.setItem('kitco', String(e.target.value || null))
-                                                    }
-                                                }}
-                                            />
-                                        </td>
-                                        <td>{String(data.kitco_time?.split(" ")[0])}</td>
-                                        <td>{formatToMoney(data.kitco_prom)}</td>
-                                    </tr>
-                                    ):(
-                                        <tr>
-                                            <td className={'justify-content-between'}>Kitco</td>
-                                            <td>{formatToMoney(data.kitco)}</td>
-                                            <td>{String(data.kitco_time?.split(" ")[0])}</td>
-                                            <td>{formatToMoney(data.kitco_prom)}</td>
-                                        </tr>
-                                )}
+                                <tr>
+                                    <td>Kitco{errorKitko ? ' ⚠' : ''}</td>
+                                    <td style={errorKitko ? {color: 'gray'} : undefined}>{formatToMoney(data.kitco)}</td>
+                                    <td>{String(data.kitco_time?.split(" ")[0])}</td>
+                                    <td>{formatToMoney(data.kitco_prom)}</td>
+                                </tr>
                                 <tr>
                                     <td>Gold Price</td>
                                     <td>{formatToMoney(data.other)}</td>
@@ -586,39 +554,12 @@ export default function Formulario() {
                                 {/*    <td></td>*/}
                                 {/*    <td></td>*/}
                                 {/*</tr>*/}
-                                {isError ? (
-                                    <tr>
-                                        <td>Ingrese dolar ⬇</td>
-                                        <td>
-                                            <input
-                                                type={"number"}
-                                                className={'form-control'}
-                                                name={'bancodebogota'}
-                                                placeholder={"4333"}
-                                                autoComplete={'off'}
-                                                value={data.dolar}
-                                                onChange={(e) => {
-                                                    const nowData = {...data}
-                                                    nowData.dolar = Number(e.target.value || 0)
-                                                    setData({...nowData})
-                                                    calculos(nowData)
-                                                    if (typeof window !== "undefined") {
-                                                        localStorage.setItem('dolar', String(e.target.value || defaultValue))
-                                                    }
-                                                }}
-                                            />
-                                        </td>
-                                        <td>{data.dolar_time?.split(" ")[0]}</td>
-                                        <td>{formatToMoney(data.dolar)}</td>
-                                    </tr>
-                                ) : (
-                                    <tr>
-                                        <td>Banco de bogota</td>
-                                        <td>{formatToMoney(data.dolar)}</td>
-                                        <td>{String(data.dolar_time?.split(" ")[0])}</td>
-                                        <td>{'Dolar compra'}</td>
-                                    </tr>
-                                )}
+                                <tr>
+                                    <td>Banco de bogota{isError ? ' ⚠' : ''}</td>
+                                    <td style={isError ? {color: 'gray'} : undefined}>{formatToMoney(data.dolar)}</td>
+                                    <td>{String(data.dolar_time?.split(" ")[0])}</td>
+                                    <td>{'Dolar compra'}</td>
+                                </tr>
                                 </tbody>
                             </table>
                         </div>

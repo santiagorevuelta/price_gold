@@ -16,28 +16,31 @@ const api = {
        }
     },
     kitco: async (signal?: AbortSignal) => {
-        const res = {mid: 0};
+        const res = {mid:0};
         try {
             const response = await fetch('/api/getKitco', { signal });
-            const data = await response.json();
-            if (data.bid) res.mid = data.bid;
+            if (!response.ok) return res;
+            const result = await response.json();
+            res.mid = result.mid ?? 0;
             return res;
-        } catch (e) {
-            console.error(e);
+        }catch(e) {
+            console.error(e)
             return res;
         }
     },
-    other: async (signal?: AbortSignal) => {
-        const res = {mid: 0};
+    other: async (signal?: AbortSignal)=>{
+        const res = {mid:0};
         try {
             const response = await fetch('/api/getGold', { signal });
             if (!response.ok) return res;
             const result = await response.json();
-            // xauCop is already COP/gram from gold-data-api
-            if (result.xauCop) res.mid = Number(result.xauCop.toFixed(2));
-            return res;
-        } catch(e) {
-            console.error(e);
+            //
+            //kilo *32.1507466
+            //gramo /31.1034768
+            res.mid = Number((result.items[0]['xauPrice'] / 31.1034768).toFixed(2))
+            return res
+        }catch(e) {
+            console.error(e)
             return res;
         }
     }
