@@ -281,11 +281,16 @@ export default function Formulario() {
     }, [data.dolar]);
 
     const abortRef = useRef<AbortController | null>(null)
+    const kitcoAbortRef = useRef<AbortController | null>(null)
     const baseInterval = 15000
     const maxInterval = 60000
     const intervalRef = useRef(baseInterval)
     const lastDataRef = useRef<DataType | null>(null)
     const lastSaveRef = useRef(0)
+    const dataRef = useRef(data)
+    useEffect(() => {
+        dataRef.current = data
+    }, [data]);
 
     const saveIfChanged = (key: string, value: unknown, throttleMs = 2000) => {
         if (typeof window === 'undefined') return
@@ -311,30 +316,26 @@ export default function Formulario() {
             try {
                 const before = JSON.stringify(lastDataRef.current)
                 // pass signal to api
-                const kitco = await api.kitco(ctrl.signal)
                 const other = await api.other(ctrl.signal)
                 const banco = await api.bancodebogota(ctrl.signal)
 
-                setErrorKitko(kitco.mid === 0)
                 setIsError(banco.mid === 0)
+
+                const current = dataRef.current
 
                 // Build nowData based on previous state to avoid stale
                 const nowData = {
-                    ...data,
-                    kitco: kitco.mid ? kitco.mid : data.kitco,
-                    kitco_time: new Date().toLocaleTimeString(),
-                    other: other.mid || data.other,
+                    ...current,
+                    other: other.mid || current.other,
                     other_time: new Date().toLocaleTimeString(),
-                    dolar: banco.mid || data.dolar,
+                    dolar: banco.mid || current.dolar,
                     dolar_time: new Date().toLocaleTimeString(),
                 } as DataType
 
                 // recompute prom based on dolar result present or previous
-                const dolarToUse = banco.mid || data.dolar
-                const kitcoVal = kitco.mid ? kitco.mid : nowData.kitco
-                const kVal = kitcoVal
+                const dolarToUse = banco.mid || current.dolar
                 nowData.other_prom = (nowData.other * (dolarToUse) * (fix))
-                nowData.kitco_prom = (kVal * (dolarToUse) * (fix))
+                nowData.kitco_prom = (nowData.kitco * (dolarToUse) * (fix))
 
                 const after = JSON.stringify(nowData)
                 const changed = before !== after
@@ -381,6 +382,58 @@ export default function Formulario() {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // Kitco se consulta de forma independiente y más frecuente (cada 10s)
+    useEffect(() => {
+        let stopped = false
+
+        const loadKitco = async () => {
+            if (document.visibilityState !== 'visible') return
+            kitcoAbortRef.current?.abort()
+            const ctrl = new AbortController()
+            kitcoAbortRef.current = ctrl
+            try {
+                const kitco = await api.kitco(ctrl.signal)
+                if (stopped) return
+                setErrorKitko(kitco.mid === 0)
+                if (!kitco.mid) return
+
+                const current = dataRef.current
+                const nowData = {
+                    ...current,
+                    kitco: kitco.mid,
+                    kitco_time: new Date().toLocaleTimeString(),
+                } as DataType
+                nowData.kitco_prom = nowData.kitco * nowData.dolar * fix
+
+                if (JSON.stringify(nowData) !== JSON.stringify(current)) {
+                    saveIfChanged('data', nowData)
+                    calculos(nowData)
+                }
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            } catch (e: any) {
+                if (e?.name !== 'AbortError') console.error(e)
+            }
+        }
+
+        const onVisibility = () => {
+            if (document.visibilityState === 'visible') loadKitco().then()
+            else kitcoAbortRef.current?.abort()
+        }
+
+        document.addEventListener('visibilitychange', onVisibility)
+        loadKitco().then()
+        const interval = setInterval(loadKitco, 5000)
+
+        return () => {
+            stopped = true
+            clearInterval(interval)
+            kitcoAbortRef.current?.abort()
+            document.removeEventListener('visibilitychange', onVisibility)
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const calculos = (nowData: DataType, currentForm?: FormType[]) => {
         setData({ ...nowData })
 
