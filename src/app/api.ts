@@ -1,46 +1,52 @@
+// Consulta directa al backend central desde el navegador (sin pasar por
+// pages/api): menos saltos y la app sigue viva aunque el server Next esté frío.
+const GOLD_API = process.env.NEXT_PUBLIC_GOLD_API_URL ?? 'https://gold-data-api.fly.dev';
+const GOLD_API_KEY = process.env.NEXT_PUBLIC_GOLD_API_KEY ?? 'santi.dev';
+
+const apiHeaders = { 'x-api-key': GOLD_API_KEY };
+
 const api = {
     bancodebogota: async (signal?: AbortSignal) => {
-        const result = {mid:0}
-       try {
-           const response = await fetch('/api/getUsd', { signal });
-           const data = await response.json();
-           if(data.usd){
-               result.mid = Number(data.usd[0].split(':')[1].trim().replaceAll(',','.'))
-           }else{
-               result.mid = 0
-           }
-           return result
-           // eslint-disable-next-line @typescript-eslint/no-unused-vars
-       }catch (e) {
-            return result
-       }
+        const result = { mid: 0 };
+        try {
+            const response = await fetch(`${GOLD_API}/api/usd`, { signal, headers: apiHeaders });
+            if (!response.ok) return result;
+            const data = await response.json();
+            if (typeof data.value === 'number' && data.value > 0) {
+                result.mid = data.value;
+            } else if (data.usd?.[0]) {
+                result.mid = Number(data.usd[0].split(':')[1].trim().replaceAll(',', '.'));
+            }
+            return result;
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        } catch (e) {
+            return result;
+        }
     },
     kitco: async (signal?: AbortSignal) => {
-        const res = {mid:0};
+        const res = { mid: 0 };
         try {
-            const response = await fetch('/api/getKitco', { signal });
+            const response = await fetch(`${GOLD_API}/api/kitco`, { signal, headers: apiHeaders });
             if (!response.ok) return res;
             const result = await response.json();
-            res.mid = result.mid ?? 0;
+            res.mid = Number(String(result.value ?? '').replaceAll(',', '')) || 0;
             return res;
-        }catch(e) {
-            console.error(e)
+        } catch (e) {
+            console.error(e);
             return res;
         }
     },
-    other: async (signal?: AbortSignal)=>{
-        const res = {mid:0};
+    other: async (signal?: AbortSignal) => {
+        const res = { mid: 0 };
         try {
-            const response = await fetch('/api/getGold', { signal });
+            const response = await fetch(`${GOLD_API}/api/gold`, { signal, headers: apiHeaders });
             if (!response.ok) return res;
             const result = await response.json();
-            //
-            //kilo *32.1507466
-            //gramo /31.1034768
-            res.mid = Number((result.items[0]['xauPrice'] / 31.1034768).toFixed(2))
-            return res
-        }catch(e) {
-            console.error(e)
+            // xauCop ya viene en COP/gramo desde el backend
+            res.mid = Number(Number(result.xauCop ?? 0).toFixed(2));
+            return res;
+        } catch (e) {
+            console.error(e);
             return res;
         }
     }
