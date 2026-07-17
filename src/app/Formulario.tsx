@@ -84,12 +84,13 @@ const defaultForm: FormType[] = [
     { A: "", B: 0, C: 0, D: 0, E: "91.5%", formula: { D: "B3 * E11", B: "B6 * E11", C: "B7 * E11", A: "D11 / B1" } },
     { A: "", B: 0, C: 0, D: 0, E: "92.0%", formula: { D: "B3 * E12", B: "B6 * E12", C: "B7 * E12", A: "D12 / B1" } },
     { A: "", B: 0, C: 0, D: 0, E: "92.5%", formula: { D: "B3 * E13", B: "B6 * E13", C: "B7 * E13", A: "D13 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "93.0%", formula: { D: "B3 * E14", B: "B6 * E14", C: "B7 * E14", A: "D14 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "93.5%", formula: { D: "B3 * E15", B: "B6 * E15", C: "B7 * E15", A: "D15 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "94.0%", formula: { D: "B3 * E16", B: "B6 * E16", C: "B7 * E16", A: "D16 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "94.5%", formula: { D: "B3 * E17", B: "B6 * E17", C: "B7 * E17", A: "D17 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "95.0%", formula: { D: "B3 * E18", B: "B6 * E18", C: "B7 * E18", A: "D18 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "0.0", eEditable: true, formula: { D: "B3 * E19", B: "B6 * E19", C: "B7 * E19", A: "D19 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "92.8%", formula: { D: "B3 * E14", B: "B6 * E14", C: "B7 * E14", A: "D14 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "93.0%", formula: { D: "B3 * E15", B: "B6 * E15", C: "B7 * E15", A: "D15 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "93.5%", formula: { D: "B3 * E16", B: "B6 * E16", C: "B7 * E16", A: "D16 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "94.0%", formula: { D: "B3 * E17", B: "B6 * E17", C: "B7 * E17", A: "D17 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "94.5%", formula: { D: "B3 * E18", B: "B6 * E18", C: "B7 * E18", A: "D18 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "95.0%", formula: { D: "B3 * E19", B: "B6 * E19", C: "B7 * E19", A: "D19 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "0.0", eEditable: true, formula: { D: "B3 * E20", B: "B6 * E20", C: "B7 * E20", A: "D20 / B1" } },
 ]
 
 export default function Formulario() {
@@ -117,7 +118,7 @@ export default function Formulario() {
                 const config = JSON.parse(localStorage.getItem('configForm') || "{}");
                 if (config.cuenta !== undefined) defaultForm[6].C = config.cuenta;
                 if (config.efe !== undefined) defaultForm[7].C = config.efe;
-                if (config.extraFactor !== undefined) defaultForm[19].E = config.extraFactor;
+                if (config.extraFactor !== undefined) defaultForm[20].E = config.extraFactor;
             } catch (e) {
                 console.error("Error parsing configForm", e);
             }
@@ -210,7 +211,7 @@ export default function Formulario() {
             const configToSave = {
                 cuenta: newData[6].C,
                 efe: newData[7].C,
-                extraFactor: newData[19]?.E
+                extraFactor: newData[20]?.E
             };
 
             // Actualizar documento principal con solo la configuración esencial
@@ -503,7 +504,7 @@ export default function Formulario() {
             const configMinimal = {
                 cuenta: newDataForm[6].C,
                 efe: newDataForm[7].C,
-                extraFactor: newDataForm[19]?.E
+                extraFactor: newDataForm[20]?.E
             };
             saveIfChanged('configForm', configMinimal)
             setDataForm(newDataForm)
