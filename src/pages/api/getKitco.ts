@@ -3,7 +3,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 let cache: { mid: number; ts: number } | null = null;
 const TTL = 5_000;
 
-const BASE = process.env.GOLD_API_BASE || 'https://gold-data-api.fly.dev';
+const BASE = process.env.GOLD_API_BASE || 'https://gold-api.santirev.com';
 const API_KEY = process.env.GOLD_API_KEY || 'santi.dev';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

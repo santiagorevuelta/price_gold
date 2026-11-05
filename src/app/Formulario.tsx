@@ -79,22 +79,23 @@ const defaultForm: FormType[] = [
     { A: "Cuenta", B: 0, C: "1.1", D: '', E: '', factorEditable: true, formula: { B: "B3 - D6", D: "B3 * C6" } },
     { A: "Efe", B: 0, C: "1.7", D: '', E: '', factorEditable: true, formula: { B: "B3 - D7", D: "B3 * C7" } },
     { A: "USDT", B: "Neto Cuenta", C: "Neto Efe", D: "PESOS", E: "Factor", ...bgBlue  },
-    { A: "", B: 0, C: 0, D: 0, E: "85.0%", formula: { D: "B3 * E9", B: "B6 * E9", C: "B7 * E9", A: "D9 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "85.5%", formula: { D: "B3 * E10", B: "B6 * E10", C: "B7 * E10", A: "D10 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "90.0%", formula: { D: "B3 * E11", B: "B6 * E11", C: "B7 * E11", A: "D11 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "90.5%", formula: { D: "B3 * E12", B: "B6 * E12", C: "B7 * E12", A: "D12 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "91.0%", formula: { D: "B3 * E13", B: "B6 * E13", C: "B7 * E13", A: "D13 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "91.5%", formula: { D: "B3 * E14", B: "B6 * E14", C: "B7 * E14", A: "D14 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "92.0%", formula: { D: "B3 * E15", B: "B6 * E15", C: "B7 * E15", A: "D15 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "92.5%", formula: { D: "B3 * E16", B: "B6 * E16", C: "B7 * E16", A: "D16 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "92.8%", formula: { D: "B3 * E17", B: "B6 * E17", C: "B7 * E17", A: "D17 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "93.0%", formula: { D: "B3 * E18", B: "B6 * E18", C: "B7 * E18", A: "D18 / B1" } },
-    { A: "", B: 0, C: 0, D: 0, E: "93.5%", formula: { D: "B3 * E19", B: "B6 * E19", C: "B7 * E19", A: "D19 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "91.0%", formula: { D: "B3 * E11", B: "B6 * E11", C: "B7 * E11", A: "D11 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "91.5%", formula: { D: "B3 * E12", B: "B6 * E12", C: "B7 * E12", A: "D12 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "92.0%", formula: { D: "B3 * E13", B: "B6 * E13", C: "B7 * E13", A: "D13 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "92.5%", formula: { D: "B3 * E14", B: "B6 * E14", C: "B7 * E14", A: "D14 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "92.8%", formula: { D: "B3 * E15", B: "B6 * E15", C: "B7 * E15", A: "D15 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "93.0%", formula: { D: "B3 * E16", B: "B6 * E16", C: "B7 * E16", A: "D16 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "93.5%", formula: { D: "B3 * E17", B: "B6 * E17", C: "B7 * E17", A: "D17 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "94.0%", formula: { D: "B3 * E18", B: "B6 * E18", C: "B7 * E18", A: "D18 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "94.5%", formula: { D: "B3 * E19", B: "B6 * E19", C: "B7 * E19", A: "D19 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "95.0%", formula: { D: "B3 * E18", B: "B6 * E18", C: "B7 * E18", A: "D18 / B1" } },
+    { A: "", B: 0, C: 0, D: 0, E: "95.5%", formula: { D: "B3 * E19", B: "B6 * E19", C: "B7 * E19", A: "D19 / B1" } },
     { A: "", B: 0, C: 0, D: 0, E: "0.0", eEditable: true, formula: { D: "B3 * E20", B: "B6 * E20", C: "B7 * E20", A: "D20 / B1" } },
 ]
 
 export default function Formulario() {
     const [isError, setIsError] = useState(false)
+    const [maintenance, setMaintenance] = useState(false)
     const [errorKitko, setErrorKitko] = useState(false)
     //let defaultwindow = false
     const dateNow = new Date().toLocaleTimeString()
@@ -135,6 +136,30 @@ export default function Formulario() {
     const editingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const [logs, setLogs] = useState<[]>([]);
     const [showLogs, setShowLogs] = useState(false);
+
+    // Carga las puridades desde el backend al montar (evita redeploy al cambiarlas)
+    useEffect(() => {
+        let stopped = false;
+        api.config('gmt').then((cfg) => {
+            if (stopped) return;
+            setMaintenance(cfg?.enabled === false);
+            if (!cfg?.purities?.length) return;
+            setDataForm(prev => {
+                const header = prev.slice(0, 9);
+                const purityRows = cfg.purities!.map((e: string) => ({
+                    A: "", B: 0, C: 0, D: 0, E: e,
+                }));
+                const editableRow = { A: "", B: 0, C: 0, D: 0, E: "0.0", eEditable: true };
+                return [...header, ...purityRows, editableRow];
+            });
+        });
+        const id = setInterval(async () => {
+            const cfg = await api.config('gmt');
+            if (!stopped && cfg) setMaintenance(cfg.enabled === false);
+        }, 60000);
+        return () => { stopped = true; clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // Autenticación anónima "por debajo"
     useEffect(() => {
@@ -571,6 +596,16 @@ export default function Formulario() {
         setTimeScrenshot('')
 
     };
+
+    if (maintenance) {
+        return (
+            <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '14px', background: '#0d0d0d', color: '#e6e6e6', textAlign: 'center', padding: '24px' }}>
+                <div style={{ fontSize: '40px' }}>🛠️</div>
+                <h1 style={{ fontSize: '22px', margin: 0, color: '#d4af37' }}>En mantenimiento</h1>
+                <p style={{ color: '#9aa0a6', maxWidth: '360px', margin: 0 }}>Estamos haciendo ajustes. Vuelve a intentarlo en unos minutos.</p>
+            </div>
+        );
+    }
 
     return (
         <>

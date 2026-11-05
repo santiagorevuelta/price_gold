@@ -1,3 +1,7 @@
+> [!note] Cerebro (Obsidian)
+> Antes de trabajar, lee la nota viva de este proyecto: `/Users/santirev/Proyect/obsidian/Proyectos/Golds.md`
+> (stack, arquitectura, comandos, endpoints, deploy). Índice del workspace: `/Users/santirev/Proyect/obsidian/🧠 Cerebro.md`.
+
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
@@ -51,10 +55,6 @@ No test suite is configured.
 
 ### Deployment
 
-Deployed to **Fly.io** (app: `gmt`, region: `iad`). Docker multi-stage build — Playwright binaries are included in the final image for the USD scraper.
-
-```bash
-fly deploy   # Deploy to Fly.io
-```
+Deployed to VPS `31.97.146.100` as a Docker container via `registry.revpos.app/gmt`. Run `../deploy-gmt.sh` from workspace root. Docker multi-stage build — Playwright binaries are included in the final image for the USD scraper.
 
 `next.config.ts` has `ignoreBuildErrors: true` — TypeScript build errors do not block production builds.
