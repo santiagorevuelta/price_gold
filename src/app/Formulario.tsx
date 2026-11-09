@@ -463,8 +463,6 @@ export default function Formulario() {
     const calculos = (nowData: DataType, currentForm?: FormType[]) => {
         setData({ ...nowData })
 
-        // clone dataForm to avoid in-place mutation
-        const newDataForm = (currentForm || dataForm).map((row) => ({ ...row }))
         const fixVal = Number(fix)
         const kitco = nowData.kitco
         const dolar = nowData.dolar
@@ -472,59 +470,63 @@ export default function Formulario() {
 
         //Number(nowData.other)//Number(parseFloat(String(data.other_prom)).toFixed(2));
 
-        // 0: ONZA
-        newDataForm[0].B = kitco
-        newDataForm[0].C = kitco / fixVal
+        // Usamos el updater funcional para operar sobre el dataForm más reciente
+        // (p.ej. tras cargar los purities del config) y no sobre el capturado en
+        // el closure del loop de polling, que de lo contrario los sobrescribía.
+        setDataForm(prevForm => {
+            // clone to avoid in-place mutation
+            const newDataForm = (currentForm || prevForm).map((row) => ({ ...row }))
 
-        // 1: USDT
-        newDataForm[1].B = dolar
-        newDataForm[1].A = "USD"
-        newDataForm[1].C = "" // No se usa según Excel
+            // 0: ONZA
+            newDataForm[0].B = kitco
+            newDataForm[0].C = kitco / fixVal
 
-        // 2: B2 = B0 * B1 / A4
-        const goldB2 = Number(kitco * dolar) / Number(fixVal)
-        newDataForm[2].B = goldB2
-        newDataForm[2].C = ""
+            // 1: USDT
+            newDataForm[1].B = dolar
+            newDataForm[1].A = "USD"
+            newDataForm[1].C = "" // No se usa según Excel
 
-        // 3: GOLD (B3 en Excel) = Aplicación de gold price
-        const goldB3 = goldPrice
-        newDataForm[3].B = goldB3
-        newDataForm[3].C = goldB2 - goldB3
+            // 2: B2 = B0 * B1 / A4
+            const goldB2 = Number(kitco * dolar) / Number(fixVal)
+            newDataForm[2].B = goldB2
+            newDataForm[2].C = ""
 
+            // 3: GOLD (B3 en Excel) = Aplicación de gold price
+            const goldB3 = goldPrice
+            newDataForm[3].B = goldB3
+            newDataForm[3].C = goldB2 - goldB3
 
+            // 4: Fix en A4
+            newDataForm[4].A = String(fixVal)
 
-        // 4: Fix en A4
-        newDataForm[4].A = String(fixVal)
+            // 6: 1.1% CUENTA
+            if (newDataForm[6].C === "") newDataForm[6].C = "1.1";
+            const factor6 = Number(String(newDataForm[6].C).replace('%', '')) / 100
+            newDataForm[6].D = goldB2 * factor6
+            newDataForm[6].B = goldB2 - newDataForm[6].D
 
-        // 6: 1.1% CUENTA
-        if (newDataForm[6].C === "") newDataForm[6].C = "1.1";
-        const factor6 = Number(String(newDataForm[6].C).replace('%', '')) / 100
-        newDataForm[6].D = goldB2 * factor6
-        newDataForm[6].B = goldB2 - newDataForm[6].D
+            // 7: 1.7% EFE
+            if (newDataForm[7].C === "") newDataForm[7].C = "1.7";
+            const factor7 = Number(String(newDataForm[7].C).replace('%', '')) / 100
+            newDataForm[7].D = goldB2 * factor7
+            newDataForm[7].B = goldB2 - newDataForm[7].D
 
-        // 7: 1.7% EFE
-        if (newDataForm[7].C === "") newDataForm[7].C = "1.7";
-        const factor7 = Number(String(newDataForm[7].C).replace('%', '')) / 100
-        newDataForm[7].D = goldB2 * factor7
-        newDataForm[7].B = goldB2 - newDataForm[7].D
+            // Tabla de porcentajes a partir del índice 9
+            for (let i = 9; i < newDataForm.length; i++) {
+                const factorE = Number(String(newDataForm[i].E).replace('%', '')) / 100
+                // D: Bruto = B3 * E
+                const bruto = goldB2 * factorE
+                newDataForm[i].D = bruto
+                // B: Neto Cuenta = B7 * E
+                newDataForm[i].B = newDataForm[6].B * factorE
+                // C: Neto Efe = B8 * E
+                newDataForm[i].C = newDataForm[7].B * factorE
+                // A: Valor / Dolar = D / B2
+                newDataForm[i].A = formatToMoney(bruto / dolar)
+            }
 
-        // Tabla de porcentajes a partir del índice 9
-        for (let i = 9; i < newDataForm.length; i++) {
-            const factorE = Number(String(newDataForm[i].E).replace('%', '')) / 100
-            // D: Bruto = B3 * E
-            const bruto = goldB2 * factorE
-            newDataForm[i].D = bruto
-            // B: Neto Cuenta = B7 * E
-            newDataForm[i].B = newDataForm[6].B * factorE
-            // C: Neto Efe = B8 * E
-            newDataForm[i].C = newDataForm[7].B * factorE
-            // A: Valor / Dolar = D / B2
-            newDataForm[i].A = formatToMoney(bruto / dolar)
-        }
+            if (JSON.stringify(prevForm) === JSON.stringify(newDataForm)) return prevForm
 
-        const prev = JSON.stringify(dataForm)
-        const next = JSON.stringify(newDataForm)
-        if (prev !== next) {
             // Solo guardamos en localStorage la configuración mínima para evitar desfasar información dinámica
             const configMinimal = {
                 cuenta: newDataForm[6].C,
@@ -532,11 +534,11 @@ export default function Formulario() {
                 extraFactor: newDataForm[20]?.E
             };
             saveIfChanged('configForm', configMinimal)
-            setDataForm(newDataForm)
             if (!isEditing) {
                 saveToFirebase(newDataForm)
             }
-        }
+            return newDataForm
+        })
     }
 
     useEffect(() => {
